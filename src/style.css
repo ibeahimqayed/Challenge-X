@@ -202,17 +202,17 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 }
 .player-score:disabled { opacity: 1; cursor: default; }
 
-/* Six independent question buttons above each poster. */
+/* Six question buttons in a single vertical column, lowest value at the bottom. */
 .question-grid {
   position: absolute;
   z-index: 3;
   inset: 0;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: repeat(3, auto);
-  align-content: center;
-  gap: clamp(6px, 1.1cqw, 16px);
-  padding: 8%;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: center;
+  align-items: stretch;
+  gap: clamp(6px, 0.9cqw, 10px);
+  padding: 10% 18%;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -229,22 +229,16 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   place-items: center;
   min-width: 0;
   min-height: 0;
-  aspect-ratio: 1.45;
+  width: 100%;
+  height: clamp(32px, 5.5cqh, 42px);
+  flex: 0 1 auto;
   border: 1px solid var(--theme-color);
   border-radius: 8px;
   background: rgba(0,0,0,.72);
   color: var(--theme-color);
-  font: 400 clamp(18px, 15cqw, 44px)/1 'Lalezar', sans-serif;
+  font: 400 clamp(18px, 8cqw, 32px)/1 'Lalezar', sans-serif;
   cursor: pointer;
 }
-/* Pyramid: three 100s at the bottom, two 300s in the middle, one 500 at the top. */
-.question-tile:nth-child(1) { grid-row: 3; grid-column: 1 / span 2; }
-.question-tile:nth-child(2) { grid-row: 3; grid-column: 3 / span 2; }
-.question-tile:nth-child(3) { grid-row: 3; grid-column: 5 / span 2; }
-.question-tile:nth-child(4) { grid-row: 2; grid-column: 2 / span 2; }
-.question-tile:nth-child(5) { grid-row: 2; grid-column: 4 / span 2; }
-.question-tile:nth-child(6) { grid-row: 1; grid-column: 3 / span 2; }
-.question-tile { font-size: clamp(18px, 11cqw, 44px); }
 .question-tile:hover, .question-tile:focus-visible {
   background: var(--theme-color);
   color: #000;
