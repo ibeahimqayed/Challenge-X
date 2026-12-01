@@ -22,11 +22,18 @@ function randomCurtainDelays(count) {
 
 function Poster({ image, name, color, closed, delay, nameDelay }) {
   const [ratio, setRatio] = useState(4 / 9);
+  const [score, setScore] = useState('0');
   return (
     <section className="opening-card" style={{ '--theme-color': color, '--poster-ratio': ratio, '--curtain-delay': `${delay}ms`, '--name-delay': `${nameDelay}ms` }}>
       <div className="player-identity">
         <h2 className="opening-name" style={{ color }}>{name}</h2>
         <img className="player-avatar" src={'/images/' + encodeURIComponent(name + '.png')} alt={name} />
+        <input className="player-score" type="text" inputMode="numeric"
+          aria-label={'نقاط ' + name} value={score} disabled={!closed}
+          onFocus={e => e.currentTarget.select()}
+          onChange={e => { if (/^-?\d*$/.test(e.target.value)) setScore(e.target.value); }}
+          onBlur={() => setScore(value => value === '' || value === '-' ? '0' : String(Number(value)))}
+          onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
       </div>
       <div className="poster-slot">
         <div className="poster">
