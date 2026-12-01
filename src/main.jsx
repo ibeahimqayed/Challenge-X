@@ -9,8 +9,8 @@ const questionBank = {};
 const cards = [
   { image: 'جوجوتسو كايسن', name: 'يحيى', color: '#A478FF', posterOffset: -17 },
   { image: 'ناروتو شيبودن', name: 'حسين', color: '#FF902B', posterOffset: -9 },
-  { image: 'هنتر', name: 'علي', color: '#43C86A', posterOffset: -10 },
-  { image: 'هجوم العمالقة', name: 'مهند', color: '#704522', posterOffset: -3 },
+  { image: 'هنتر', name: 'علي', color: '#43C86A', posterOffset: -11 },
+  { image: 'هجوم العمالقة', name: 'مهند', color: '#704522', posterOffset: -2 },
 ];
 
 function randomCurtainDelays(count) {
