@@ -201,7 +201,7 @@ function App() {
     if (!closed || !ready || activeQuestion || roundIndex <= visibleCategoryRound) return;
     const timer = window.setTimeout(() => {
       setVisibleCategoryRound(previous => Math.max(previous, roundIndex));
-    }, 400);
+    }, 1000);
     return () => window.clearTimeout(timer);
   }, [closed, ready, activeQuestion, roundIndex, visibleCategoryRound]);
 
