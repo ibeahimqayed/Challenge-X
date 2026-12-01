@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Lalezar&display=swap');
 
-:root { --name-gap: 16px; --curtain-opacity: .3; --curtain-duration: 5400ms; }
+:root { --name-gap: 40px; --name-font-size: clamp(26px, 2.3vw, 44px); --name-line-height: calc(var(--name-font-size) * 1.2); --curtain-opacity: .3; --curtain-duration: 5400ms; }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
 #root { display: grid; place-items: start center; }
@@ -15,7 +15,9 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 }
 .opening-card {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-content: start;
+  container-type: size;
   min-width: 0;
   min-height: 0;
   gap: var(--name-gap);
@@ -25,12 +27,14 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   margin: 0;
   text-align: center;
   font-family: 'Lalezar', sans-serif;
-  font-size: clamp(26px, 2.3vw, 44px);
+  font-size: var(--name-font-size);
   font-weight: 400;
-  line-height: 1.2;
+  line-height: var(--name-line-height);
 }
 .poster-slot {
   grid-row: 1;
+  width: 100%;
+  height: max(0px, min(calc(100cqh - var(--name-gap) - var(--name-line-height)), calc(100cqw / var(--poster-ratio))));
   min-width: 0;
   min-height: 0;
   container-type: size;
