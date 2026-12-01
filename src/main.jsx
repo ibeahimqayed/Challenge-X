@@ -246,11 +246,11 @@ function questionFormat(index) {
   return { seconds: 60, labels: [] };
 }
 
-function QuestionScreen({ question, player, onClose, onResolve }) {
+function QuestionScreen({ question, onClose, onResolve }) {
   const format = questionFormat(question.index);
   const isImageRound = question.alternateMode && question.index === 4;
   const [imageIndex, setImageIndex] = useState(1);
-  const imagePath = '/images/' + encodeURIComponent(player.name) + '/';
+  const imagePath = '/images/' + encodeURIComponent(question.name) + '/';
   useEffect(() => {
     if (!isImageRound) return;
     const images = Array.from({ length: 10 }, (_, index) => {
@@ -456,7 +456,7 @@ function App() {
           <span className="turn-remaining">{usedCount} / {totalQuestions}</span>
         </div>
       )}
-      {activeQuestion && currentPlayer && <QuestionScreen key={questionKey(activeQuestion)} question={activeQuestion} player={currentPlayer}
+      {activeQuestion && currentPlayer && <QuestionScreen key={questionKey(activeQuestion)} question={activeQuestion}
         onClose={closeQuestion} onResolve={(correct, expected) => setGame(g => resolveAttempt(g, correct, expected))} />}
     </>
   );
