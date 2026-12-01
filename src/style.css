@@ -605,3 +605,7 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 /* Preserve statement layout and reveal only incorrect statements in red. */
 .question-screen .true-false-questions p { color: #fff; }
 .question-screen.answer-screen .true-false-questions p.true-false-incorrect { color: #FF4545; }
+
+.question-screen .question-content .single-line-question { width: 100%; min-width: 0; white-space: nowrap; overflow-wrap: normal; text-align: center; }
+.single-line-question > span { display: inline-block; white-space: nowrap; max-width: none; }
+.question-screen .true-false-questions { width: 100%; }

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
@@ -76,7 +76,7 @@ const questionBank = {
     },
     {
       "question": "ما اسم قدرة نيفيربيتو المخصصة لإجراء العمليات الجراحية والعلاج؟",
-      "answer": "دكتور بليت"
+      "answer": "دكتور بلايث"
     },
     {
       "question": "من عضو العناكب الذي ساعد في العثور على مزيل النين داخل غريد آيلاند؟",
@@ -287,6 +287,35 @@ function questionFormat(index) {
   return { seconds: 60, labels: [] };
 }
 
+function SingleLineQuestion({ children, className = '' }) {
+  const lineRef = useRef(null);
+  const textRef = useRef(null);
+  useLayoutEffect(() => {
+    const line = lineRef.current;
+    const text = textRef.current;
+    let disposed = false;
+    function fit() {
+      if (disposed || !line || !text || line.clientWidth <= 0) return;
+      text.style.fontSize = '';
+      const naturalWidth = text.getBoundingClientRect().width;
+      const available = Math.max(1, line.clientWidth - 2);
+      if (naturalWidth > available) {
+        const baseSize = parseFloat(window.getComputedStyle(text).fontSize);
+        text.style.fontSize = (baseSize * available / naturalWidth) + 'px';
+        const fittedWidth = text.getBoundingClientRect().width;
+        if (fittedWidth > available) text.style.fontSize = (parseFloat(text.style.fontSize) * available / fittedWidth) + 'px';
+      }
+    }
+    fit();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    observer?.observe(line);
+    window.addEventListener('resize', fit);
+    document.fonts?.ready.then(fit);
+    return () => { disposed = true; observer?.disconnect(); window.removeEventListener('resize', fit); };
+  }, [children]);
+  return <p ref={lineRef} className={'single-line-question ' + className}><span ref={textRef}>{children}</span></p>;
+}
+
 function QuestionScreen({ question, onClose, onResolve }) {
   const format = questionFormat(question.index);
   const isImageRound = question.alternateMode && question.index === 4;
@@ -368,11 +397,11 @@ function QuestionScreen({ question, onClose, onResolve }) {
         ) : Array.isArray(text) ? (
           <div className="true-false-questions" dir="rtl">
             {text.map((statement, index) => (
-              <p key={index} className={showAnswer && entry.falseIndices?.includes(index) ? 'true-false-incorrect' : ''}>{statement}</p>
+              <SingleLineQuestion key={index} className={showAnswer && entry.falseIndices?.includes(index) ? 'true-false-incorrect' : ''}>{statement}</SingleLineQuestion>
             ))}
           </div>
         ) : (
-          <p>{showAnswer ? (answer || 'لم تُضف الإجابة بعد') : (text || 'لم يُضف نص السؤال بعد')}</p>
+          showAnswer ? <p>{answer || 'لم تُضف الإجابة بعد'}</p> : <SingleLineQuestion>{text || 'لم يُضف نص السؤال بعد'}</SingleLineQuestion>
         )}
       </div>
       <div className="question-actions">
