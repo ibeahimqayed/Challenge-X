@@ -63,7 +63,7 @@ const questionBank = {
   ],
   "هنتر": [
     {
-      "question": "ماذا يحدث لكوب الماء عن اختبار المجسد؟",
+      "question": "ماذا يحدث لكوب الماء عند اختبار المجسد؟",
       "answer": "ظهور شوائب في الماء"
     },
     {
@@ -125,10 +125,14 @@ const alternateQuestionBank = {
     "500": {
       "question": [
         "عدد الأصابع التي كانت تملكها ثانوية جوجوتسو قبل انضمام يوجي إليهم 6 أصابع؟",
-        "اسم مجال جوغو هو تابوت الجبل الحديدي؟",
         "اللعنة التي واجهتها مي مي هي «لعنة الطاعون»؟",
+        "اسم مجال جوغو هو تابوت الجبل الحديدي؟",
         "سعت منظمة كيو لاغتيال الوعاء للحفاظ على نقاء تنغن؟",
         "تقنية غوجو «الحمراء» هي قدرة التنافر؟"
+      ],
+      "falseIndices": [
+        1,
+        3
       ]
     }
   },
@@ -143,6 +147,11 @@ const alternateQuestionBank = {
         "يرتدي ديدرا الخاتم في السبابة اليسرى؟",
         "المروحة الخاصة بحكيم المسارات استخدمها «كينكاكو»؟",
         "تمتلك كاغويا أوتسوتسوكي 6 أبعاد؟"
+      ],
+      "falseIndices": [
+        0,
+        1,
+        2
       ]
     }
   },
@@ -157,6 +166,9 @@ const alternateQuestionBank = {
         "اسم المنطقة التي نشأت فيها عصابة العناكب هي المذنب؟",
         "«الرين» هو زيادة كمية الهالة المنبعثة من الجسم؟",
         "الشرق هو الاتجاه الذي أشارت نبوءة كرولو إليه للعثور على حل لمشكلته؟"
+      ],
+      "falseIndices": [
+        2
       ]
     }
   },
@@ -168,9 +180,12 @@ const alternateQuestionBank = {
       "question": [
         "كانت قصة البطل المارلي هيلوس مختلقة باتفاق بين الملك كارل فريتز وعائلة تايبر؟",
         "نايل أحد الأشخاص الذين تحولوا إلى عملاق بعد شرب النبيذ؟",
-        "«كوشيل» هو اسم والدة إيرين؟",
         "قتلت والدة هيستوريا على يد كيني أكرمان؟",
+        "«كوشيل» هو اسم والدة إيرين؟",
         "إطلاق الشعلة الصفراء يعني نجاح المهمة؟"
+      ],
+      "falseIndices": [
+        3
       ]
     }
   }
@@ -347,9 +362,11 @@ function QuestionScreen({ question, onClose, onResolve }) {
               <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
             </button>
           </div>
-        ) : !showAnswer && Array.isArray(text) ? (
+        ) : Array.isArray(text) ? (
           <div className="true-false-questions" dir="rtl">
-            {text.map((statement, index) => <p key={index}>{statement}</p>)}
+            {text.map((statement, index) => (
+              <p key={index} className={showAnswer && entry.falseIndices?.includes(index) ? 'true-false-incorrect' : ''}>{statement}</p>
+            ))}
           </div>
         ) : (
           <p>{showAnswer ? (answer || 'لم تُضف الإجابة بعد') : (text || 'لم يُضف نص السؤال بعد')}</p>
