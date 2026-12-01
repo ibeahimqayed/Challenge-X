@@ -49,13 +49,14 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   object-fit: contain;
   object-position: center top;
 }
+/* The sheet stays attached to the top; its wound roll travels at the lower edge. */
 .curtain {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   height: 0;
-  overflow: hidden;
+  overflow: visible;
   pointer-events: none;
   opacity: var(--curtain-opacity);
   background-color: var(--theme-color);
@@ -69,11 +70,23 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   bottom: 0;
   left: 0;
   right: 0;
-  height: 12px;
-  border-radius: 5px;
-  background: linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,.32)), var(--theme-color);
+  height: clamp(30px, 5cqh, 52px);
+  border-radius: 7px / 50%;
+  background-color: var(--theme-color);
+  background-image:
+    linear-gradient(to bottom, rgba(0,0,0,.28), transparent 34%, rgba(0,0,0,.08) 58%, rgba(0,0,0,.48)),
+    repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0,0,0,.13) 3px 4px);
+  background-position: 0 0, 0 0;
+  box-shadow: inset 0 -2px 3px rgba(0,0,0,.18);
+  transition:
+    height var(--curtain-duration) cubic-bezier(.22,.8,.22,1),
+    background-position var(--curtain-duration) cubic-bezier(.22,.8,.22,1);
 }
 .curtain--closed { height: 100%; }
+.curtain--closed::after {
+  height: 10px;
+  background-position: 0 0, 0 193px;
+}
 .curtain-toggle {
   position: fixed;
   top: 16px;
@@ -95,4 +108,4 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 @media (max-width: 600px) {
   .curtain-toggle { top: auto; bottom: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .curtain { transition-duration: 1ms; } }
+@media (prefers-reduced-motion: reduce) { .curtain, .curtain::after { transition-duration: 1ms; } }
