@@ -113,7 +113,7 @@ function QuestionScreen({ question, onClose, onResolve }) {
     else onClose();
   }
   return (
-    <section className={'question-screen' + (showAnswer ? ' answer-screen' : '')}
+    <section className={'question-screen' + (showAnswer ? ' answer-screen' : '') + (question.alternateMode ? ' alternate-question-mode' : '')}
       role="dialog" aria-modal="true" aria-labelledby="question-heading"
       style={{ '--theme-color': question.color }}
       onKeyDown={e => { if (e.key === 'Escape') goBack(); }}>
@@ -151,6 +151,7 @@ function QuestionScreen({ question, onClose, onResolve }) {
 }
 
 function App() {
+  const [alternateQuestionMode, setAlternateQuestionMode] = useState(false);
   const [game, setGame] = useState(() => initialGame(cards.length));
   const [ready, setReady] = useState(false);
   const [{ closed, delays, nameDelays }, setCurtains] = useState({
@@ -194,7 +195,7 @@ function App() {
   function openQuestion(question) {
     if (!ready || finished) return;
     setGame(g => g.active || !g.order.length || g.used[questionKey(question)] ? g :
-      { ...g, active: { ...question } });
+      { ...g, active: { ...question, alternateMode: alternateQuestionMode } });
   }
   function closeQuestion() {
     setGame(g => g.active ? { ...g, active: null } : g);
@@ -204,6 +205,12 @@ function App() {
   }
   return (
     <>
+      <button className="question-mode-toggle" type="button" role="switch"
+        aria-checked={alternateQuestionMode} aria-label="نموذج السؤال البديل" hidden={!!activeQuestion}
+        onClick={() => setAlternateQuestionMode(value => !value)}>
+        <span>نموذج السؤال</span>
+        <span className="question-mode-track" aria-hidden="true"><span /></span>
+      </button>
       <button className="curtain-toggle" type="button" hidden={!!activeQuestion} aria-pressed={closed}
         onClick={toggleCurtains}>
         {closed ? 'رفع الستائر' : 'إنزال الستائر'}
