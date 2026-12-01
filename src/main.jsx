@@ -85,30 +85,37 @@ function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay
   );
 }
 
-function QuestionScreen({ question, player, onClose, onResolve }) {
-  const text = questionBank[question.image]?.[question.index];
+function QuestionScreen({ question, onClose, onResolve }) {
+  const [showAnswer, setShowAnswer] = useState(false);
+  const entry = questionBank[question.image]?.[question.index];
+  const text = typeof entry === 'string' ? entry : entry?.question;
+  const answer = typeof entry === 'object' && entry !== null ? entry.answer : undefined;
+  function goBack() {
+    if (showAnswer) setShowAnswer(false);
+    else onClose();
+  }
   return (
-    <section className="question-screen" role="dialog" aria-modal="true" aria-labelledby="question-heading"
-      style={{ '--theme-color': question.color, '--player-color': player.color }}
-      onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
-      <button className="question-back" type="button" autoFocus
-        onClick={onClose}>العودة</button>
+    <section className={'question-screen' + (showAnswer ? ' answer-screen' : '')}
+      role="dialog" aria-modal="true" aria-labelledby="question-heading"
+      style={{ '--theme-color': question.color }}
+      onKeyDown={e => { if (e.key === 'Escape') goBack(); }}>
+      <button className="question-back" type="button" autoFocus onClick={goBack}>العودة</button>
       <header className="question-header">
         <h1 id="question-heading">{question.image}</h1>
         <span className="question-value">{question.points} نقطة</span>
-        <div className="question-turn" aria-live="polite">
-          دور: {player.name}
-        </div>
       </header>
-      <div className="question-content">
-        <span className="question-index">السؤال {question.index + 1}</span>
-        <p>{text || 'لم يُضف نص السؤال بعد'}</p>
-        <div className="question-actions">
-          <button className="answer-correct" type="button" onClick={() => onResolve(true, question)}>إجابة صحيحة +{question.points}</button>
-          <button className="answer-pass" type="button" onClick={() => onResolve(false, question)}>
-            لم يجب
-          </button>
-        </div>
+      <div className="question-content" aria-live="polite">
+        <p>{showAnswer ? (answer || 'لم تُضف الإجابة بعد') : (text || 'لم يُضف نص السؤال بعد')}</p>
+      </div>
+      <div className="question-actions">
+        {showAnswer ? (
+          <>
+            <button className="answer-correct" type="button" onClick={() => onResolve(true, question)}>إجابة صحيحة +{question.points}</button>
+            <button className="answer-pass" type="button" onClick={() => onResolve(false, question)}>لم يجب</button>
+          </>
+        ) : (
+          <button className="show-answer" type="button" onClick={() => setShowAnswer(true)}>الإجابة الصحيحة</button>
+        )}
       </div>
     </section>
   );
@@ -185,7 +192,7 @@ function App() {
           <span className="turn-remaining">{usedCount} / {totalQuestions}</span>
         </div>
       )}
-      {activeQuestion && currentPlayer && <QuestionScreen question={activeQuestion} player={currentPlayer}
+      {activeQuestion && currentPlayer && <QuestionScreen key={questionKey(activeQuestion)} question={activeQuestion}
         onClose={closeQuestion} onResolve={(correct, expected) => setGame(g => resolveAttempt(g, correct, expected))} />}
     </>
   );
