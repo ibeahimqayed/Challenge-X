@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
@@ -87,6 +87,24 @@ function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay
 
 function QuestionScreen({ question, onClose, onResolve }) {
   const [showAnswer, setShowAnswer] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(60);
+  const remainingMs = useRef(60000);
+
+  useEffect(() => {
+    if (showAnswer || remainingMs.current <= 0) return;
+    const deadline = performance.now() + remainingMs.current;
+    function tick() {
+      remainingMs.current = Math.max(0, deadline - performance.now());
+      setSecondsLeft(Math.ceil(remainingMs.current / 1000));
+      if (remainingMs.current === 0) window.clearInterval(timer);
+    }
+    const timer = window.setInterval(tick, 100);
+    tick();
+    return () => {
+      window.clearInterval(timer);
+      remainingMs.current = Math.max(0, deadline - performance.now());
+    };
+  }, [showAnswer]);
   const entry = questionBank[question.image]?.[question.index];
   const text = typeof entry === 'string' ? entry : entry?.question;
   const answer = typeof entry === 'object' && entry !== null ? entry.answer : undefined;
@@ -104,6 +122,13 @@ function QuestionScreen({ question, onClose, onResolve }) {
           <path d="M6 6L18 18M18 6L6 18" />
         </svg>
       </button>
+      {!showAnswer && (
+        <div className={'question-timer' + (secondsLeft <= 10 ? ' question-timer--urgent' : '')}
+          role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'}>
+          <span>{String(secondsLeft).padStart(2, '0')}</span>
+          {secondsLeft === 0 && <small>انتهى الوقت</small>}
+        </div>
+      )}
       <header className="question-header">
         <h1 id="question-heading">{question.image}</h1>
         <span className="question-value">{question.points} نقطة</span>

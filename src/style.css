@@ -401,3 +401,30 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   display: grid;
   place-items: center;
 }
+
+/* Question countdown, independent of the board and score controls. */
+.question-timer {
+  position: absolute;
+  inset-block-start: 16px;
+  inset-inline-end: 16px;
+  min-width: 76px;
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 12px;
+  border: 2px solid currentColor;
+  border-radius: 12px;
+  background: #111;
+  color: var(--theme-color);
+  font: 400 44px/1 'Lalezar', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.question-timer--urgent { color: #ff4545; }
+.question-timer small { font-size: 16px; }
+@media (max-width: 600px) {
+  .question-timer { min-width: 48px; min-height: 48px; font-size: 28px; padding: 4px 6px; }
+  .question-timer small { font-size: 12px; }
+}
