@@ -354,7 +354,7 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   cursor: pointer;
 }
 .question-actions .answer-correct { color: #43C86A; }
-.question-actions .answer-pass { color: #FF902B; }
+.question-actions .answer-pass { color: #FF4545; }
 .question-actions button:hover { background: #292929; }
 .question-actions button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 .question-back:disabled { opacity: .35; cursor: default; }
