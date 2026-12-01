@@ -490,13 +490,26 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   background: transparent;
   border-radius: 999px;
 }
-/* Question format rectangles above the centered text. */
-.question-screen .question-content { position: relative; }
-.question-format-labels {
-  position: absolute;
-  bottom: calc(100% + 18px);
+/* Board-only question format legend, above the existing switch during each turn. */
+.question-mode-panel {
+  position: fixed;
+  bottom: 58px;
   left: 50%;
   transform: translateX(-50%);
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  pointer-events: none;
+}
+.question-mode-panel .question-mode-toggle {
+  position: static;
+  transform: none;
+  flex-shrink: 0;
+  pointer-events: auto;
+}
+.question-format-labels {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -504,50 +517,16 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 }
 .question-format-label {
   display: block;
-  min-width: 130px;
-  padding: 3px 20px;
-  border: 1px solid var(--theme-color);
+  width: 130px;
+  padding: 3px 10px;
+  border: 1px solid #777;
   border-radius: 4px;
   background: #171717;
-  color: var(--theme-color);
-  font: 400 28px/1.3 'Lalezar', sans-serif;
+  color: #fff;
+  text-align: center;
+  font: 400 24px/1.3 'Lalezar', sans-serif;
   white-space: nowrap;
 }
-@media (max-height: 650px) {
-  .question-format-labels {
-    position: static;
-    transform: none;
-    margin-bottom: 12px;
-    gap: 4px;
-  }
-  .question-format-label { font-size: 22px; }
-}
-
-/* Keep the format labels attached to the switch, not the question text. */
-.question-mode-panel {
-  position: absolute;
-  bottom: 58px;
-  right: 24px;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-.question-mode-panel .question-mode-toggle {
-  position: static;
-  transform: none;
-}
-.question-mode-panel .question-format-labels {
-  position: static;
-  transform: none;
-  margin: 0;
-}
 @media (max-width: 600px) {
-  .question-mode-panel { bottom: 8px; right: 8px; gap: 4px; }
-  .question-mode-panel .question-format-label {
-    min-width: 0;
-    padding: 2px 7px;
-    font-size: 16px;
-  }
+  .question-format-label { width: auto; min-width: 80px; padding: 2px 7px; font-size: 16px; }
 }
