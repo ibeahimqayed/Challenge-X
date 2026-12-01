@@ -24,7 +24,10 @@ function Poster({ image, name, color, closed, delay, nameDelay }) {
   const [ratio, setRatio] = useState(4 / 9);
   return (
     <section className="opening-card" style={{ '--theme-color': color, '--poster-ratio': ratio, '--curtain-delay': `${delay}ms`, '--name-delay': `${nameDelay}ms` }}>
-      <h2 className="opening-name" style={{ color }}>{name}</h2>
+      <div className="player-identity">
+        <h2 className="opening-name" style={{ color }}>{name}</h2>
+        <img className="player-avatar" src={'/images/' + encodeURIComponent(name + '.png')} alt={name} />
+      </div>
       <div className="poster-slot">
         <div className="poster">
           <img className="poster-preview" src={'/images/' + encodeURIComponent(image + '.png')} alt="" aria-hidden="true" />
