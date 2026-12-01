@@ -122,13 +122,6 @@ function QuestionScreen({ question, onClose, onResolve }) {
           <path d="M6 6L18 18M18 6L6 18" />
         </svg>
       </button>
-      {!showAnswer && (
-        <div className={'question-timer' + (secondsLeft <= 10 ? ' question-timer--urgent' : '')}
-          role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'}>
-          <span>{String(secondsLeft).padStart(2, '0')}</span>
-          {secondsLeft === 0 && <small>انتهى الوقت</small>}
-        </div>
-      )}
       <header className="question-header">
         <h1 id="question-heading">{question.image}</h1>
         <span className="question-value">{question.points} نقطة</span>
@@ -137,6 +130,13 @@ function QuestionScreen({ question, onClose, onResolve }) {
         <p>{showAnswer ? (answer || 'لم تُضف الإجابة بعد') : (text || 'لم يُضف نص السؤال بعد')}</p>
       </div>
       <div className="question-actions">
+      {!showAnswer && (
+        <div className={'question-timer' + (secondsLeft <= 10 ? ' question-timer--urgent' : '')}
+          role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'}>
+          <span>{String(secondsLeft).padStart(2, '0')}</span>
+          {secondsLeft === 0 && <small>انتهى الوقت</small>}
+        </div>
+      )}
         {showAnswer ? (
           <>
             <button className="answer-correct" type="button" onClick={() => onResolve(true, question)}>إجابة صحيحة +{question.points}</button>
