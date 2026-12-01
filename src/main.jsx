@@ -7,10 +7,10 @@ const questionValues = [100, 100, 100, 300, 300, 500];
 const questionBank = {};
 
 const cards = [
-  { image: 'جوجوتسو كايسن', name: 'يحيى', color: '#A478FF' },
-  { image: 'ناروتو شيبودن', name: 'حسين', color: '#FF902B' },
-  { image: 'هنتر', name: 'علي', color: '#43C86A' },
-  { image: 'هجوم العمالقة', name: 'مهند', color: '#704522' },
+  { image: 'جوجوتسو كايسن', name: 'يحيى', color: '#A478FF', posterOffset: -20 },
+  { image: 'ناروتو شيبودن', name: 'حسين', color: '#FF902B', posterOffset: 2 },
+  { image: 'هنتر', name: 'علي', color: '#43C86A', posterOffset: -10 },
+  { image: 'هجوم العمالقة', name: 'مهند', color: '#704522', posterOffset: 11 },
 ];
 
 function randomCurtainDelays(count) {
@@ -24,11 +24,11 @@ function randomCurtainDelays(count) {
   return delays;
 }
 
-function Poster({ image, name, color, closed, delay, nameDelay, onOpenQuestion }) {
+function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay, onOpenQuestion }) {
   const [ratio, setRatio] = useState(4 / 9);
   const [score, setScore] = useState('0');
   return (
-    <section className="opening-card" style={{ '--theme-color': color, '--poster-ratio': ratio, '--curtain-delay': `${delay}ms`, '--name-delay': `${nameDelay}ms` }}>
+    <section className="opening-card" style={{ '--theme-color': color, '--poster-offset': `${posterOffset}px`, '--poster-ratio': ratio, '--curtain-delay': `${delay}ms`, '--name-delay': `${nameDelay}ms` }}>
       <div className="player-identity">
         <h2 className="opening-name" style={{ color }}>{name}</h2>
         <img className="player-avatar" style={name === 'حسين' ? { objectPosition: 'calc(50% + 0.5px) calc(25% + 5px)' } : undefined} src={'/images/' + encodeURIComponent(name + '.png')} alt={name} />
