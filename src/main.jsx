@@ -2,6 +2,10 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
+const questionValues = [100, 100, 100, 300, 300, 500];
+// Each anime has six independent question slots, including repeated values.
+const questionBank = {};
+
 const cards = [
   { image: 'جوجوتسو كايسن', name: 'يحيى', color: '#A478FF' },
   { image: 'ناروتو شيبودن', name: 'حسين', color: '#FF902B' },
@@ -20,7 +24,7 @@ function randomCurtainDelays(count) {
   return delays;
 }
 
-function Poster({ image, name, color, closed, delay, nameDelay }) {
+function Poster({ image, name, color, closed, delay, nameDelay, onOpenQuestion }) {
   const [ratio, setRatio] = useState(4 / 9);
   const [score, setScore] = useState('0');
   return (
@@ -44,13 +48,42 @@ function Poster({ image, name, color, closed, delay, nameDelay }) {
               if (naturalWidth && naturalHeight) setRatio(naturalWidth / naturalHeight);
             }} />
           <div className={'curtain' + (closed ? ' curtain--closed' : '')} aria-hidden="true" />
+          <div className="question-grid">
+            {questionValues.map((points, index) => (
+              <button key={index} className="question-tile" type="button" disabled={!closed}
+                aria-label={image + ' - سؤال ' + (index + 1) + ' - ' + points + ' نقطة'}
+                onClick={() => onOpenQuestion({ image, name, color, points, index })}>
+                {points}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
+function QuestionScreen({ question, onClose }) {
+  const text = questionBank[question.image]?.[question.index];
+  return (
+    <section className="question-screen" role="dialog" aria-modal="true" aria-labelledby="question-heading"
+      style={{ '--theme-color': question.color }}
+      onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
+      <button className="question-back" type="button" autoFocus onClick={onClose}>العودة</button>
+      <header className="question-header">
+        <h1 id="question-heading">{question.image}</h1>
+        <span className="question-value">{question.points} نقطة</span>
+      </header>
+      <div className="question-content">
+        <span className="question-index">السؤال {question.index + 1}</span>
+        <p>{text || 'لم يُضف نص السؤال بعد'}</p>
+      </div>
+    </section>
+  );
+}
+
 function App() {
+  const [activeQuestion, setActiveQuestion] = useState(null);
   const [{ closed, delays, nameDelays }, setCurtains] = useState({
     closed: false,
     delays: Array(cards.length).fill(0),
@@ -66,13 +99,14 @@ function App() {
   }
   return (
     <>
-      <button className="curtain-toggle" type="button" aria-pressed={closed}
+      <button className="curtain-toggle" type="button" hidden={!!activeQuestion} aria-pressed={closed}
         onClick={toggleCurtains}>
         {closed ? 'رفع الستائر' : 'إنزال الستائر'}
       </button>
-      <main className="opening" style={{ '--last-curtain-delay': `${Math.max(0, ...delays)}ms` }}>
-        {cards.map((card, index) => <Poster key={card.image} {...card} closed={closed} delay={delays[index]} nameDelay={nameDelays[index]} />)}
+      <main className="opening" style={{ visibility: activeQuestion ? 'hidden' : undefined, '--last-curtain-delay': `${Math.max(0, ...delays)}ms` }}>
+        {cards.map((card, index) => <Poster key={card.image} {...card} closed={closed} delay={delays[index]} nameDelay={nameDelays[index]} onOpenQuestion={setActiveQuestion} />)}
       </main>
+      {activeQuestion && <QuestionScreen question={activeQuestion} onClose={() => setActiveQuestion(null)} />}
     </>
   );
 }
