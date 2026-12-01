@@ -4,7 +4,11 @@ import './style.css';
 
 const questionValues = [100, 100, 100, 300, 300, 500];
 // Each anime has six independent question slots, including repeated values.
-const questionBank = {};
+const questionBank = {
+  'جوجوتسو كايسن': [
+    { question: 'ما التقنية التي استخدمها جوغو لتجاوز اللانهاية الخاصة بغوجو؟', answer: 'تضخيم المجال (Domain Amplification)' },
+  ],
+};
 
 const cards = [
   { image: 'جوجوتسو كايسن', name: 'يحيى', color: '#A478FF', posterOffset: -17 },
