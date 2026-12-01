@@ -31,7 +31,7 @@ function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay
     <section className="opening-card" style={{ '--theme-color': color, '--poster-offset': `${posterOffset}px`, '--poster-ratio': ratio, '--curtain-delay': `${delay}ms`, '--name-delay': `${nameDelay}ms` }}>
       <div className="player-identity">
         <h2 className="opening-name" style={{ color }}>{name}</h2>
-        <img className="player-avatar" style={name === 'حسين' ? { objectPosition: 'calc(50% + 0.5px) calc(25% + 5px)' } : undefined} src={'/images/' + encodeURIComponent(name + '.png')} alt={name} />
+        <img className="player-avatar" style={name === 'حسين' ? { objectPosition: '50% calc(25% + 5px)' } : undefined} src={'/images/' + encodeURIComponent(name + '.png')} alt={name} />
         <input className="player-score" type="text" inputMode="numeric"
           aria-label={'نقاط ' + name} value={score} disabled={!closed}
           onFocus={e => e.currentTarget.select()}
