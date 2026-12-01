@@ -34,9 +34,6 @@ function resolveAttempt(game, correct, expected) {
   if (!game.active || game.active !== expected || !game.order.length) return game;
   const active = game.active;
   const nextTurn = (game.turn + 1) % game.order.length;
-  if (!correct && active.attempts + 1 < game.order.length) {
-    return { ...game, turn: nextTurn, active: { ...active, attempts: active.attempts + 1 } };
-  }
   const scores = [...game.scores];
   if (correct) {
     const playerIndex = game.order[game.turn];
@@ -93,14 +90,14 @@ function QuestionScreen({ question, player, onClose, onResolve }) {
   return (
     <section className="question-screen" role="dialog" aria-modal="true" aria-labelledby="question-heading"
       style={{ '--theme-color': question.color, '--player-color': player.color }}
-      onKeyDown={e => { if (e.key === 'Escape' && question.attempts === 0) onClose(); }}>
-      <button className="question-back" type="button" autoFocus disabled={question.attempts > 0}
+      onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
+      <button className="question-back" type="button" autoFocus
         onClick={onClose}>العودة</button>
       <header className="question-header">
         <h1 id="question-heading">{question.image}</h1>
         <span className="question-value">{question.points} نقطة</span>
         <div className="question-turn" aria-live="polite">
-          دور: {player.name} · المحاولة {question.attempts + 1} / {cards.length}
+          دور: {player.name}
         </div>
       </header>
       <div className="question-content">
@@ -109,7 +106,7 @@ function QuestionScreen({ question, player, onClose, onResolve }) {
         <div className="question-actions">
           <button className="answer-correct" type="button" onClick={() => onResolve(true, question)}>إجابة صحيحة +{question.points}</button>
           <button className="answer-pass" type="button" onClick={() => onResolve(false, question)}>
-            {question.attempts + 1 === cards.length ? 'لم يجب أحد' : 'لم يجب / التالي'}
+            لم يجب
           </button>
         </div>
       </div>
@@ -161,10 +158,10 @@ function App() {
   function openQuestion(question) {
     if (!ready || finished) return;
     setGame(g => g.active || !g.order.length || g.used[questionKey(question)] ? g :
-      { ...g, active: { ...question, attempts: 0 } });
+      { ...g, active: { ...question } });
   }
   function closeQuestion() {
-    setGame(g => g.active?.attempts === 0 ? { ...g, active: null } : g);
+    setGame(g => g.active ? { ...g, active: null } : g);
   }
   function changeScore(index, value) {
     setGame(g => ({ ...g, scores: g.scores.map((score, i) => i === index ? value : score) }));
