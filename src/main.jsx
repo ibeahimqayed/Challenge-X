@@ -58,7 +58,7 @@ function App() {
         onClick={toggleCurtains}>
         {closed ? 'رفع الستائر' : 'إنزال الستائر'}
       </button>
-      <main className="opening">
+      <main className="opening" style={{ '--last-curtain-delay': `${Math.max(0, ...delays)}ms` }}>
         {cards.map((card, index) => <Poster key={card.image} {...card} closed={closed} delay={delays[index]} />)}
       </main>
     </>
