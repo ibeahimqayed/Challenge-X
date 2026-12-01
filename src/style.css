@@ -609,3 +609,8 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 .question-screen .question-content .single-line-question { width: 100%; min-width: 0; white-space: nowrap; overflow-wrap: normal; text-align: center; }
 .single-line-question > span { display: inline-block; white-space: nowrap; max-width: none; }
 .question-screen .true-false-questions { width: 100%; }
+
+/* Move question and answer text upward without shifting the controls or image gallery. */
+.question-screen:not(.image-question-screen) .question-content {
+  transform: translateY(-40px);
+}
