@@ -36,7 +36,7 @@ function randomCurtainDelays(count) {
 }
 
 function initialGame(count) {
-  return { order: [], turn: 0, scores: Array(count).fill('0'), used: {}, active: null };
+  return { order: [], turn: 0, scores: Array(count).fill('0'), used: {}, revealedCategories: {}, active: null };
 }
 
 function questionKey(question) { return question.image + ':' + question.index; }
@@ -98,8 +98,8 @@ function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay
 
 function questionFormat(index) {
   if (index === 1) return { seconds: 60, labels: ['عدد'] };
-  if (index === 3) return { seconds: 30, labels: ['30 ثانية'] };
-  if (index === 5) return { seconds: 30, labels: ['صح أو خطأ', '30 ثانية'] };
+  if (index === 4) return { seconds: 30, labels: ['30 ثانية'] };
+  if (index === 5) return { seconds: 30, labels: ['صح أو خطأ'] };
   return { seconds: 60, labels: [] };
 }
 
@@ -217,7 +217,8 @@ function App() {
   function openQuestion(question) {
     if (!ready || finished) return;
     setGame(g => g.active || !g.order.length || g.used[questionKey(question)] ? g :
-      { ...g, active: { ...question, alternateMode: alternateQuestionMode } });
+      { ...g, revealedCategories: { ...g.revealedCategories, [question.index]: true },
+        active: { ...question, alternateMode: alternateQuestionMode } });
   }
   function closeQuestion() {
     setGame(g => g.active ? { ...g, active: null } : g);
@@ -229,13 +230,15 @@ function App() {
     <>
       {closed && ready && !activeQuestion && (
         <div className="question-mode-panel">
-          {currentPlayer && !finished && (
-            <div className="question-format-labels" aria-label="أنواع الأسئلة">
-              <span className="question-format-label">صح أو خطأ</span>
-              <span className="question-format-label">30 ثانية</span>
-              <span className="question-format-label">عدد</span>
-            </div>
-          )}
+          <div className="question-format-labels" aria-label="أنواع الأسئلة">
+            {[5, 4, 1].map(index => (
+              <span key={index} className="question-format-label"
+                style={{ visibility: game.revealedCategories?.[index] ? 'visible' : 'hidden' }}
+                aria-hidden={!game.revealedCategories?.[index]}>
+                {questionFormat(index).labels[0]}
+              </span>
+            ))}
+          </div>
           <button className="question-mode-toggle" type="button" role="switch"
             aria-checked={alternateQuestionMode} aria-label="نموذج السؤال البديل"
             onClick={() => setAlternateQuestionMode(value => !value)}>
