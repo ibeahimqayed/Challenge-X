@@ -6,7 +6,14 @@ const questionValues = [100, 100, 100, 300, 300, 500];
 // Each anime has six independent question slots, including repeated values.
 const questionBank = {
   'جوجوتسو كايسن': [
-    { question: 'ما التقنية التي استخدمها جوغو لتجاوز اللانهاية الخاصة بغوجو؟', answer: 'تضخيم المجال (Domain Amplification)' },
+    {
+      question: 'ما التقنية التي استخدمها جوغو لتجاوز اللانهاية الخاصة بغوجو؟',
+      answer: 'تضخيم المجال (Domain Amplification)',
+      alternate: {
+        question: 'اذكر 4 من مستخدمي الكيكي غينكاي الذين يدمجون العناصر؟',
+        answer: 'مثل: هاشيراما (الخشب)، هاكو (الجليد)، داروي (العاصفة)، مي تيرومي (الحمم).',
+      },
+    },
   ],
 };
 
@@ -109,7 +116,8 @@ function QuestionScreen({ question, onClose, onResolve }) {
       remainingMs.current = Math.max(0, deadline - performance.now());
     };
   }, [showAnswer]);
-  const entry = questionBank[question.image]?.[question.index];
+  const baseEntry = questionBank[question.image]?.[question.index];
+  const entry = question.alternateMode && question.points === 100 && baseEntry?.alternate ? baseEntry.alternate : baseEntry;
   const text = typeof entry === 'string' ? entry : entry?.question;
   const answer = typeof entry === 'object' && entry !== null ? entry.answer : undefined;
   function goBack() {
