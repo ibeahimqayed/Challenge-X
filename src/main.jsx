@@ -36,10 +36,17 @@ function randomCurtainDelays(count) {
 }
 
 function initialGame(count) {
-  return { order: [], turn: 0, scores: Array(count).fill('0'), used: {}, revealedCategories: {}, pendingQuestion: null, active: null };
+  return { order: [], turn: 0, scores: Array(count).fill('0'), used: {}, active: null };
 }
 
 function questionKey(question) { return question.image + ':' + question.index; }
+
+function nextQuestionIndex(used, cards, count) {
+  for (let index = 0; index < count; index++) {
+    if (cards.some(card => !used[questionKey({ image: card.image, index })])) return index;
+  }
+  return count;
+}
 
 function resolveAttempt(game, correct, expected) {
   if (!game.active || game.active !== expected || !game.order.length) return game;
@@ -54,7 +61,7 @@ function resolveAttempt(game, correct, expected) {
     used: { ...game.used, [questionKey(active)]: correct ? 'answered' : 'unanswered' } };
 }
 
-function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay, onOpenQuestion, score, onScoreChange, used, isCurrent, ready }) {
+function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay, onOpenQuestion, score, onScoreChange, used, isCurrent, ready, roundIndex }) {
   const [ratio, setRatio] = useState(4 / 9);
   return (
     <section className={'opening-card' + (isCurrent && ready ? ' is-current' : '')} style={{ '--theme-color': color, '--poster-offset': `${posterOffset}px`, '--poster-ratio': ratio, '--curtain-delay': `${delay}ms`, '--name-delay': `${nameDelay}ms` }}>
@@ -82,7 +89,7 @@ function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay
               const status = used[questionKey({ image, index })];
               return (
                 <button key={index} className={'question-tile' + (status ? ' question-tile--used' : '')}
-                  type="button" disabled={!ready || !!status}
+                  type="button" disabled={!ready || !!status || index !== roundIndex}
                   aria-label={image + ' - سؤال ' + (index + 1) + ' - ' + points + ' نقطة' + (status ? ' - انتهى' : '')}
                   onClick={() => onOpenQuestion({ image, name, color, points, index })}>
                   {points}
@@ -182,20 +189,11 @@ function App() {
     nameDelays: Array(cards.length).fill(0),
   });
   const activeQuestion = game.active;
-  const pendingQuestion = game.pendingQuestion;
-
-  useEffect(() => {
-    if (!pendingQuestion) return;
-    const timer = window.setTimeout(() => {
-      setGame(g => g.pendingQuestion === pendingQuestion
-        ? { ...g, pendingQuestion: null, active: pendingQuestion } : g);
-    }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [pendingQuestion]);
   const currentIndex = game.order[game.turn];
   const currentPlayer = cards[currentIndex];
   const totalQuestions = cards.length * questionValues.length;
   const usedCount = Object.keys(game.used).length;
+  const roundIndex = nextQuestionIndex(game.used, cards, questionValues.length);
   const finished = usedCount === totalQuestions;
 
   useEffect(() => {
@@ -209,7 +207,6 @@ function App() {
   }, [closed, delays, nameDelays]);
 
   function toggleCurtains() {
-    if (pendingQuestion) return;
     const next = !closed;
     const nextDelays = next
       ? (game.order.length ? cards.map((_, i) => game.order.indexOf(i) * 500) : randomCurtainDelays(cards.length))
@@ -228,14 +225,9 @@ function App() {
   function openQuestion(question) {
     if (!ready || finished) return;
     setGame(g => {
-      if (g.active || g.pendingQuestion || !g.order.length || g.used[questionKey(question)]) return g;
-      const selected = { ...question, alternateMode: alternateQuestionMode };
-      const firstReveal = [1, 4, 5].includes(question.index) && !g.revealedCategories[question.index];
-      if (firstReveal) {
-        return { ...g, revealedCategories: { ...g.revealedCategories, [question.index]: true },
-          pendingQuestion: selected };
-      }
-      return { ...g, active: selected };
+      if (g.active || !g.order.length || g.used[questionKey(question)] ||
+        question.index !== nextQuestionIndex(g.used, cards, questionValues.length)) return g;
+      return { ...g, active: { ...question, alternateMode: alternateQuestionMode } };
     });
   }
   function closeQuestion() {
@@ -251,20 +243,20 @@ function App() {
           <div className="question-format-labels" aria-label="أنواع الأسئلة">
             {[5, 4, 1].map(index => (
               <span key={index} className="question-format-label"
-                style={{ visibility: game.revealedCategories?.[index] ? 'visible' : 'hidden' }}
-                aria-hidden={!game.revealedCategories?.[index]}>
+                style={{ visibility: roundIndex >= index ? 'visible' : 'hidden' }}
+                aria-hidden={roundIndex < index}>
                 {questionFormat(index).labels[0]}
               </span>
             ))}
           </div>
           <button className="question-mode-toggle" type="button" role="switch"
-            aria-checked={alternateQuestionMode} aria-label="نموذج السؤال البديل" disabled={!!pendingQuestion}
+            aria-checked={alternateQuestionMode} aria-label="نموذج السؤال البديل"
             onClick={() => setAlternateQuestionMode(value => !value)}>
             <span className="question-mode-track" aria-hidden="true"><span /></span>
           </button>
         </div>
       )}
-      <button className="curtain-toggle" type="button" hidden={!!activeQuestion} disabled={!!pendingQuestion} aria-pressed={closed}
+      <button className="curtain-toggle" type="button" hidden={!!activeQuestion} aria-pressed={closed}
         onClick={toggleCurtains}>
         {closed ? 'رفع الستائر' : 'إنزال الستائر'}
       </button>
@@ -273,7 +265,7 @@ function App() {
         {cards.map((card, index) => <Poster key={card.image} {...card} closed={closed}
           delay={delays[index]} nameDelay={nameDelays[index]} onOpenQuestion={openQuestion}
           score={game.scores[index]} onScoreChange={value => changeScore(index, value)}
-          used={game.used} ready={ready && !activeQuestion} isCurrent={!finished && currentIndex === index} />)}
+          used={game.used} roundIndex={roundIndex} ready={ready && !activeQuestion} isCurrent={!finished && currentIndex === index} />)}
       </main>
       {closed && ready && !activeQuestion && currentPlayer && (
         <div className="turn-status" role="status" style={{ '--player-color': finished ? '#fff' : currentPlayer.color }}>
