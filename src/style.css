@@ -48,6 +48,12 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   height: 100%;
   object-fit: contain;
   object-position: center top;
+  /* Reveal only the region already covered by the descending roll. */
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path var(--curtain-duration) cubic-bezier(.22,.8,.22,1);
+}
+.poster:has(.curtain--closed) img {
+  clip-path: inset(0 0 0 0);
 }
 /* The sheet stays attached to the top; its wound roll travels at the lower edge. */
 .curtain {
@@ -108,4 +114,4 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 @media (max-width: 600px) {
   .curtain-toggle { top: auto; bottom: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .curtain, .curtain::after { transition-duration: 1ms; } }
+@media (prefers-reduced-motion: reduce) { .curtain, .curtain::after, .opening img { transition-duration: 1ms; } }
