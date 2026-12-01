@@ -10,7 +10,7 @@ const questionBank = {
       "question": "ما التقنية التي استخدمها جوغو لتجاوز اللانهاية الخاصة بغوجو؟",
       "answer": "تضخيم المجال (Domain Amplification)",
       "alternate": {
-        "question": "اذكر 4 لعنات من الدرجة الخاصة؟",
+        "question": "4 لعنات من الدرجة الخاصة؟",
         "answer": "مثل: جوغو، ماهيتو، هانامي، داغون."
       }
     },
@@ -96,7 +96,7 @@ const questionBank = {
 const alternateQuestionBank = {
   "جوجوتسو كايسن": {
     "100": {
-      "question": "اذكر 4 لعنات من الدرجة الخاصة؟",
+      "question": "4 لعنات من الدرجة الخاصة؟",
       "answer": "مثل: جوغو، ماهيتو، هانامي، داغون."
     },
     "500": {
@@ -111,7 +111,7 @@ const alternateQuestionBank = {
   },
   "ناروتو شيبودن": {
     "100": {
-      "question": "اذكر 4 مستخدمي كيكي غينكاي دمج العناصر؟"
+      "question": "4 مستخدمي كيكي غينكاي دمج العناصر؟"
     },
     "500": {
       "question": [
@@ -125,7 +125,7 @@ const alternateQuestionBank = {
   },
   "هنتر": {
     "100": {
-      "question": "اذكر 4 مستخدمي نين من فئة الاستحضار؟"
+      "question": "4 مستخدمي نين من فئة الاستحضار؟"
     },
     "500": {
       "question": [
@@ -139,7 +139,7 @@ const alternateQuestionBank = {
   },
   "هجوم العمالقة": {
     "100": {
-      "question": "اذكر 4 قتلى من عمالقة نقية؟"
+      "question": "4 قتلى من عمالقة نقية؟"
     },
     "500": {
       "question": [
@@ -241,13 +241,25 @@ function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay
 
 function questionFormat(index) {
   if (index === 1) return { seconds: 60, labels: ['عدد'] };
-  if (index === 4) return { seconds: 30, labels: ['30 ثانية'] };
+  if (index === 4) return { seconds: 40, labels: ['40 ثانية'] };
   if (index === 5) return { seconds: 30, labels: ['صح أو خطأ'] };
   return { seconds: 60, labels: [] };
 }
 
-function QuestionScreen({ question, onClose, onResolve }) {
+function QuestionScreen({ question, player, onClose, onResolve }) {
   const format = questionFormat(question.index);
+  const isImageRound = question.alternateMode && question.index === 4;
+  const [imageIndex, setImageIndex] = useState(1);
+  const imagePath = '/images/' + encodeURIComponent(player.name) + '/';
+  useEffect(() => {
+    if (!isImageRound) return;
+    const images = Array.from({ length: 10 }, (_, index) => {
+      const image = new Image();
+      image.src = imagePath + (index + 1) + '.png';
+      return image;
+    });
+    return () => { images.length = 0; };
+  }, [isImageRound, imagePath]);
   const [showAnswer, setShowAnswer] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(format.seconds);
   const remainingMs = useRef(format.seconds * 1000);
@@ -271,16 +283,22 @@ function QuestionScreen({ question, onClose, onResolve }) {
   const alternateEntry = alternateQuestionBank[question.image]?.[question.points];
   const entry = question.alternateMode && alternateEntry ? alternateEntry : baseEntry;
   const text = typeof entry === 'string' ? entry : entry?.question;
-  const answer = typeof entry === 'object' && entry !== null ? entry.answer : undefined;
+  const answer = isImageRound ? undefined : (typeof entry === 'object' && entry !== null ? entry.answer : undefined);
   function goBack() {
     if (showAnswer) setShowAnswer(false);
     else onClose();
   }
   return (
-    <section className={'question-screen' + (showAnswer ? ' answer-screen' : '') + (question.alternateMode ? ' alternate-question-mode' : '')}
+    <section className={'question-screen' + (showAnswer ? ' answer-screen' : '') + (question.alternateMode ? ' alternate-question-mode' : '') + (isImageRound && !showAnswer ? ' image-question-screen' : '')}
       role="dialog" aria-modal="true" aria-labelledby="question-heading"
       style={{ '--theme-color': question.color }}
-      onKeyDown={e => { if (e.key === 'Escape') goBack(); }}>
+      onKeyDown={e => {
+        if (e.key === 'Escape') goBack();
+        if (isImageRound && !showAnswer && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+          e.preventDefault();
+          setImageIndex(previous => Math.max(1, Math.min(10, previous + (e.key === 'ArrowRight' ? 1 : -1))));
+        }
+      }}>
       <button className="question-back" type="button" autoFocus onClick={goBack} aria-label="العودة" title="العودة">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
           <path d="M6 6L18 18M18 6L6 18" />
@@ -291,7 +309,22 @@ function QuestionScreen({ question, onClose, onResolve }) {
         <span className="question-value">{question.points} نقطة</span>
       </header>
       <div className="question-content" aria-live="polite">
-        {!showAnswer && Array.isArray(text) ? (
+        {isImageRound && !showAnswer ? (
+          <div className="image-question-gallery" dir="ltr">
+            <button className="image-question-nav" type="button" disabled={imageIndex === 1}
+              aria-label="الصورة السابقة" onClick={() => setImageIndex(previous => Math.max(1, previous - 1))}>
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+            </button>
+            <div className="image-question-frame">
+              <img src={imagePath + imageIndex + '.png'} alt={'الصورة ' + imageIndex} draggable={false} />
+              <span className="image-question-count">{imageIndex} / 10</span>
+            </div>
+            <button className="image-question-nav" type="button" disabled={imageIndex === 10}
+              aria-label="الصورة التالية" onClick={() => setImageIndex(previous => Math.min(10, previous + 1))}>
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+        ) : !showAnswer && Array.isArray(text) ? (
           <div className="true-false-questions" dir="rtl">
             {text.map((statement, index) => <p key={index}>{statement}</p>)}
           </div>
@@ -423,7 +456,7 @@ function App() {
           <span className="turn-remaining">{usedCount} / {totalQuestions}</span>
         </div>
       )}
-      {activeQuestion && currentPlayer && <QuestionScreen key={questionKey(activeQuestion)} question={activeQuestion}
+      {activeQuestion && currentPlayer && <QuestionScreen key={questionKey(activeQuestion)} question={activeQuestion} player={currentPlayer}
         onClose={closeQuestion} onResolve={(correct, expected) => setGame(g => resolveAttempt(g, correct, expected))} />}
     </>
   );
