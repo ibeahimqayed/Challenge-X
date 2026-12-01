@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Lalezar&display=swap');
 
-:root { --name-gap: 16px; }
+:root { --name-gap: 16px; --curtain-opacity: .7; --curtain-duration: 1800ms; }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
 #root { display: grid; place-items: center; }
@@ -28,12 +28,60 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   font-weight: 400;
   line-height: 1.2;
 }
+.poster-slot {
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: start center;
+}
+.poster {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--poster-ratio)));
+  height: min(100cqh, calc(100cqw / var(--poster-ratio)));
+  overflow: hidden;
+  isolation: isolate;
+}
 .opening img {
   display: block;
   width: 100%;
   height: 100%;
-  min-width: 0;
-  min-height: 0;
   object-fit: contain;
   object-position: center top;
 }
+.curtain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--curtain-opacity);
+  background-color: var(--theme-color);
+  background-image:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.24) 0%, transparent 3%, rgba(0,0,0,.08) 7%, transparent 10%, rgba(0,0,0,.24) 14%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0px 1px, transparent 1px 4px);
+  border-bottom: 5px solid rgba(0,0,0,.28);
+  transform: translateY(-100%);
+  transition: transform var(--curtain-duration) cubic-bezier(.25,.7,.25,1);
+}
+.curtain--closed { transform: translateY(0); }
+.curtain-toggle {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 5px 13px;
+  border: 1px solid #777;
+  border-radius: 5px;
+  background: #171717;
+  color: #fff;
+  font-family: 'Lalezar', sans-serif;
+  font-size: 18px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.curtain-toggle:hover { background: #292929; }
+.curtain-toggle:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .curtain-toggle { top: auto; bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .curtain { transition-duration: 1ms; } }
