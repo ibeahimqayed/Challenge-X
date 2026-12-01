@@ -5,7 +5,7 @@ import './style.css';
 const cards = [
   { image: 'جوجوتسو كايسن', name: 'يحيى', color: '#A478FF' },
   { image: 'ناروتو شيبودن', name: 'حسين', color: '#FF902B' },
-  { image: 'هجوم العمالقة', name: 'مهند', color: '#D87C28' },
+  { image: 'هجوم العمالقة', name: 'مهند', color: '#704522' },
   { image: 'هنتر', name: 'علي', color: '#43C86A' },
 ];
 
