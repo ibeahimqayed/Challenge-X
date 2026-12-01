@@ -117,7 +117,9 @@ function QuestionScreen({ question, onClose, onResolve }) {
     };
   }, [showAnswer]);
   const baseEntry = questionBank[question.image]?.[question.index];
-  const entry = question.alternateMode && question.points === 100 && baseEntry?.alternate ? baseEntry.alternate : baseEntry;
+  const alternateEntry = question.image === 'جوجوتسو كايسن' && question.points === 100
+    ? questionBank['جوجوتسو كايسن'][0].alternate : undefined;
+  const entry = question.alternateMode && alternateEntry ? alternateEntry : baseEntry;
   const text = typeof entry === 'string' ? entry : entry?.question;
   const answer = typeof entry === 'object' && entry !== null ? entry.answer : undefined;
   function goBack() {
