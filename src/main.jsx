@@ -174,7 +174,7 @@ const alternateQuestionBank = {
   },
   "هجوم العمالقة": {
     "100": {
-      "question": "4 قتلى من عمالقة نقية؟"
+      "question": "4 قتلوا بدون تدخل العمالقة؟"
     },
     "500": {
       "question": [
