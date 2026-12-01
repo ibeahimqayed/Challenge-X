@@ -164,19 +164,19 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   }
 }
 
-/* Reveal each name and avatar together in the existing randomized sequence. */
+/* Reveal names, avatars and scores only after every question grid has finished fading in. */
 .player-identity {
   opacity: 0;
   transition: opacity 350ms ease;
 }
 .opening:has(.curtain--closed) .player-identity {
   opacity: 1;
-  transition-delay: calc(var(--curtain-duration) + var(--last-curtain-delay, 0ms) + var(--name-delay, 0ms));
+  transition-delay: calc(var(--curtain-duration) + var(--last-curtain-delay, 0ms) + var(--last-question-delay, 0ms) + 350ms + var(--name-delay, 0ms));
 }
 @media (prefers-reduced-motion: reduce) {
   .player-identity, .opening:has(.curtain--closed) .player-identity {
     transition-duration: 1ms;
-    transition-delay: 1ms;
+    transition-delay: 3ms;
   }
 }
 

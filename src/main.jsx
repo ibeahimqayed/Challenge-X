@@ -103,7 +103,7 @@ function App() {
         onClick={toggleCurtains}>
         {closed ? 'رفع الستائر' : 'إنزال الستائر'}
       </button>
-      <main className="opening" style={{ visibility: activeQuestion ? 'hidden' : undefined, '--last-curtain-delay': `${Math.max(0, ...delays)}ms` }}>
+      <main className="opening" style={{ visibility: activeQuestion ? 'hidden' : undefined, '--last-curtain-delay': `${Math.max(0, ...delays)}ms`, '--last-question-delay': `${Math.max(0, ...nameDelays)}ms` }}>
         {cards.map((card, index) => <Poster key={card.image} {...card} closed={closed} delay={delays[index]} nameDelay={nameDelays[index]} onOpenQuestion={setActiveQuestion} />)}
       </main>
       {activeQuestion && <QuestionScreen question={activeQuestion} onClose={() => setActiveQuestion(null)} />}
