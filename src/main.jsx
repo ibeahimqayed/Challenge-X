@@ -92,6 +92,67 @@ const questionBank = {
   ]
 };
 
+// Alternate questions selected only when the switch is enabled.
+const alternateQuestionBank = {
+  "جوجوتسو كايسن": {
+    "100": {
+      "question": "اذكر 4 لعنات من الدرجة الخاصة؟",
+      "answer": "مثل: جوغو، ماهيتو، هانامي، داغون."
+    },
+    "500": {
+      "question": [
+        "عدد الأصابع التي كانت تملكها ثانوية جوجوتسو قبل انضمام يوجي إليهم 6 أصابع؟",
+        "اسم مجال جوغو هو تابوت الجبل الحديدي؟",
+        "اللعنة التي واجهتها مي مي هي «لعنة الطاعون»؟",
+        "سعت منظمة كيو لاغتيال الوعاء للحفاظ على نقاء تنغن؟",
+        "تقنية غوجو «الحمراء» هي قدرة التنافر؟"
+      ]
+    }
+  },
+  "ناروتو شيبودن": {
+    "100": {
+      "question": "اذكر 4 مستخدمي كيكي غينكاي دمج العناصر؟"
+    },
+    "500": {
+      "question": [
+        "أصل النينجتسو يسمى الشينتو؟",
+        "اسم القرد الذي استدعاه الهوكاجي الثالث تينما؟",
+        "يرتدي ديدرا الخاتم في السبابة اليسرى؟",
+        "المروحة الخاصة بحكيم المسارات استخدمها «كينكاكو»؟",
+        "تمتلك كاغويا أوتسوتسوكي 6 أبعاد؟"
+      ]
+    }
+  },
+  "هنتر": {
+    "100": {
+      "question": "اذكر 4 مستخدمي نين من فئة الاستحضار؟"
+    },
+    "500": {
+      "question": [
+        "اسم القنبلة التي استعملها نيترو «وردة الرجل الفقير»؟",
+        "رقم إيلومي في اختبار الصيادين 301؟",
+        "اسم المنطقة التي نشأت فيها عصابة العناكب هي المذنب؟",
+        "«الرين» هو زيادة كمية الهالة المنبعثة من الجسم؟",
+        "الشرق هو الاتجاه الذي أشارت نبوءة كرولو إليه للعثور على حل لمشكلته؟"
+      ]
+    }
+  },
+  "هجوم العمالقة": {
+    "100": {
+      "question": "اذكر 4 قتلى من عمالقة نقية؟"
+    },
+    "500": {
+      "question": [
+        "كانت قصة البطل المارلي هيلوس مختلقة باتفاق بين الملك كارل فريتز وعائلة تايبر؟",
+        "نايل أحد الأشخاص الذين تحولوا إلى عملاق بعد شرب النبيذ؟",
+        "«كوشيل» هو اسم والدة إيرين؟",
+        "قتلت والدة هيستوريا على يد كيني أكرمان؟",
+        "إطلاق الشعلة الصفراء يعني نجاح المهمة؟"
+      ]
+    }
+  }
+};
+
 const cards = [
   { image: 'جوجوتسو كايسن', name: 'يحيى', color: '#A478FF', posterOffset: -17 },
   { image: 'ناروتو شيبودن', name: 'حسين', color: '#FF902B', posterOffset: -9 },
@@ -207,8 +268,7 @@ function QuestionScreen({ question, onClose, onResolve }) {
     };
   }, [showAnswer]);
   const baseEntry = questionBank[question.image]?.[question.index];
-  const alternateEntry = question.image === 'جوجوتسو كايسن' && question.points === 100
-    ? questionBank['جوجوتسو كايسن'][0].alternate : undefined;
+  const alternateEntry = alternateQuestionBank[question.image]?.[question.points];
   const entry = question.alternateMode && alternateEntry ? alternateEntry : baseEntry;
   const text = typeof entry === 'string' ? entry : entry?.question;
   const answer = typeof entry === 'object' && entry !== null ? entry.answer : undefined;
@@ -231,7 +291,13 @@ function QuestionScreen({ question, onClose, onResolve }) {
         <span className="question-value">{question.points} نقطة</span>
       </header>
       <div className="question-content" aria-live="polite">
-        <p>{showAnswer ? (answer || 'لم تُضف الإجابة بعد') : (text || 'لم يُضف نص السؤال بعد')}</p>
+        {!showAnswer && Array.isArray(text) ? (
+          <div className="true-false-questions" dir="rtl">
+            {text.map((statement, index) => <p key={index}>{statement}</p>)}
+          </div>
+        ) : (
+          <p>{showAnswer ? (answer || 'لم تُضف الإجابة بعد') : (text || 'لم يُضف نص السؤال بعد')}</p>
+        )}
       </div>
       <div className="question-actions">
       {!showAnswer && (
