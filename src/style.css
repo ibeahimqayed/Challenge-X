@@ -392,3 +392,12 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 }
 .question-actions .show-answer { color: var(--theme-color); }
 .answer-screen .question-content p { color: var(--theme-color); }
+
+/* Icon-only return button; preserve its original position and behavior. */
+.question-back {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}

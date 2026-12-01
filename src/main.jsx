@@ -99,7 +99,11 @@ function QuestionScreen({ question, onClose, onResolve }) {
       role="dialog" aria-modal="true" aria-labelledby="question-heading"
       style={{ '--theme-color': question.color }}
       onKeyDown={e => { if (e.key === 'Escape') goBack(); }}>
-      <button className="question-back" type="button" autoFocus onClick={goBack}>العودة</button>
+      <button className="question-back" type="button" autoFocus onClick={goBack} aria-label="العودة" title="العودة">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+          <path d="M6 6L18 18M18 6L6 18" />
+        </svg>
+      </button>
       <header className="question-header">
         <h1 id="question-heading">{question.image}</h1>
         <span className="question-value">{question.points} نقطة</span>
