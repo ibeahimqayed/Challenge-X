@@ -297,10 +297,11 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 .poster .poster-preview,
 .poster .poster-reveal {
   height: calc(100% / 0.90);
+  top: var(--poster-offset, 0px);
   object-fit: fill;
   object-position: center top;
 }
 /* Match the reveal boundary to the curtain despite the taller image. */
 .poster:has(.curtain--closed) .poster-reveal {
-  clip-path: inset(0 0 10% 0);
+  clip-path: inset(0 0 max(0px, calc(10% + var(--poster-offset, 0px))) 0);
 }
