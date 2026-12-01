@@ -16,7 +16,8 @@ function Poster({ image, name, color, closed }) {
       <h2 className="opening-name" style={{ color }}>{name}</h2>
       <div className="poster-slot">
         <div className="poster" style={{ '--poster-ratio': ratio }}>
-          <img src={'/images/' + encodeURIComponent(image + '.png')} alt={image}
+          <img className="poster-preview" src={'/images/' + encodeURIComponent(image + '.png')} alt="" aria-hidden="true" />
+          <img className="poster-reveal" src={'/images/' + encodeURIComponent(image + '.png')} alt={image}
             onLoad={e => {
               const { naturalWidth, naturalHeight } = e.currentTarget;
               if (naturalWidth && naturalHeight) setRatio(naturalWidth / naturalHeight);
