@@ -36,7 +36,7 @@ function randomCurtainDelays(count) {
 }
 
 function initialGame(count) {
-  return { order: [], turn: 0, scores: Array(count).fill('0'), used: {}, revealedCategories: {}, active: null };
+  return { order: [], turn: 0, scores: Array(count).fill('0'), used: {}, revealedCategories: {}, pendingQuestion: null, active: null };
 }
 
 function questionKey(question) { return question.image + ':' + question.index; }
@@ -182,6 +182,16 @@ function App() {
     nameDelays: Array(cards.length).fill(0),
   });
   const activeQuestion = game.active;
+  const pendingQuestion = game.pendingQuestion;
+
+  useEffect(() => {
+    if (!pendingQuestion) return;
+    const timer = window.setTimeout(() => {
+      setGame(g => g.pendingQuestion === pendingQuestion
+        ? { ...g, pendingQuestion: null, active: pendingQuestion } : g);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [pendingQuestion]);
   const currentIndex = game.order[game.turn];
   const currentPlayer = cards[currentIndex];
   const totalQuestions = cards.length * questionValues.length;
@@ -199,6 +209,7 @@ function App() {
   }, [closed, delays, nameDelays]);
 
   function toggleCurtains() {
+    if (pendingQuestion) return;
     const next = !closed;
     const nextDelays = next
       ? (game.order.length ? cards.map((_, i) => game.order.indexOf(i) * 500) : randomCurtainDelays(cards.length))
@@ -216,9 +227,16 @@ function App() {
   }
   function openQuestion(question) {
     if (!ready || finished) return;
-    setGame(g => g.active || !g.order.length || g.used[questionKey(question)] ? g :
-      { ...g, revealedCategories: { ...g.revealedCategories, [question.index]: true },
-        active: { ...question, alternateMode: alternateQuestionMode } });
+    setGame(g => {
+      if (g.active || g.pendingQuestion || !g.order.length || g.used[questionKey(question)]) return g;
+      const selected = { ...question, alternateMode: alternateQuestionMode };
+      const firstReveal = [1, 4, 5].includes(question.index) && !g.revealedCategories[question.index];
+      if (firstReveal) {
+        return { ...g, revealedCategories: { ...g.revealedCategories, [question.index]: true },
+          pendingQuestion: selected };
+      }
+      return { ...g, active: selected };
+    });
   }
   function closeQuestion() {
     setGame(g => g.active ? { ...g, active: null } : g);
@@ -240,13 +258,13 @@ function App() {
             ))}
           </div>
           <button className="question-mode-toggle" type="button" role="switch"
-            aria-checked={alternateQuestionMode} aria-label="نموذج السؤال البديل"
+            aria-checked={alternateQuestionMode} aria-label="نموذج السؤال البديل" disabled={!!pendingQuestion}
             onClick={() => setAlternateQuestionMode(value => !value)}>
             <span className="question-mode-track" aria-hidden="true"><span /></span>
           </button>
         </div>
       )}
-      <button className="curtain-toggle" type="button" hidden={!!activeQuestion} aria-pressed={closed}
+      <button className="curtain-toggle" type="button" hidden={!!activeQuestion} disabled={!!pendingQuestion} aria-pressed={closed}
         onClick={toggleCurtains}>
         {closed ? 'رفع الستائر' : 'إنزال الستائر'}
       </button>
