@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Lalezar&display=swap');
 
-:root { --name-gap: 16px; --curtain-opacity: .7; --curtain-duration: 1800ms; }
+:root { --name-gap: 16px; --curtain-opacity: .3; --curtain-duration: 1800ms; }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
 #root { display: grid; place-items: center; }
@@ -64,11 +64,18 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   height: 0;
   overflow: visible;
   pointer-events: none;
+  z-index: 1;
+  transition: height var(--curtain-duration) cubic-bezier(.22,.8,.22,1);
+}
+/* Only the sheet is translucent. The moving roll is a separate solid foreground layer. */
+.curtain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   opacity: var(--curtain-opacity);
   background-color: var(--theme-color);
   background-image:
     repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0px 1px, transparent 1px 4px);
-  transition: height var(--curtain-duration) cubic-bezier(.22,.8,.22,1);
 }
 .curtain::after {
   content: "";
@@ -83,7 +90,8 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
     linear-gradient(to bottom, rgba(0,0,0,.28), transparent 34%, rgba(0,0,0,.08) 58%, rgba(0,0,0,.48)),
     repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0,0,0,.13) 3px 4px);
   background-position: 0 0, 0 0;
-  box-shadow: inset 0 -2px 3px rgba(0,0,0,.18);
+  z-index: 2;
+  box-shadow: inset 0 -2px 3px rgba(0,0,0,.25), 0 -6px 12px rgba(0,0,0,.45), 0 5px 10px rgba(0,0,0,.35);
   transition:
     height var(--curtain-duration) cubic-bezier(.22,.8,.22,1),
     background-position var(--curtain-duration) cubic-bezier(.22,.8,.22,1);
