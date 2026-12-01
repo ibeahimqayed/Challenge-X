@@ -522,3 +522,32 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   }
   .question-format-label { font-size: 22px; }
 }
+
+/* Keep the format labels attached to the switch, not the question text. */
+.question-mode-panel {
+  position: absolute;
+  bottom: 58px;
+  right: 24px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.question-mode-panel .question-mode-toggle {
+  position: static;
+  transform: none;
+}
+.question-mode-panel .question-format-labels {
+  position: static;
+  transform: none;
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .question-mode-panel { bottom: 8px; right: 8px; gap: 4px; }
+  .question-mode-panel .question-format-label {
+    min-width: 0;
+    padding: 2px 7px;
+    font-size: 16px;
+  }
+}

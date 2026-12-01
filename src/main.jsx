@@ -103,7 +103,7 @@ function questionFormat(index) {
   return { seconds: 60, labels: [] };
 }
 
-function QuestionScreen({ question, onClose, onResolve }) {
+function QuestionScreen({ question, onClose, onResolve, onToggleMode }) {
   const format = questionFormat(question.index);
   const [showAnswer, setShowAnswer] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(format.seconds);
@@ -149,13 +149,22 @@ function QuestionScreen({ question, onClose, onResolve }) {
         <span className="question-value">{question.points} نقطة</span>
       </header>
       <div className="question-content" aria-live="polite">
-        {!showAnswer && format.labels.length > 0 && (
-          <div className="question-format-labels">
-            {format.labels.map(label => <span key={label} className="question-format-label">{label}</span>)}
-          </div>
-        )}
         <p>{showAnswer ? (answer || 'لم تُضف الإجابة بعد') : (text || 'لم يُضف نص السؤال بعد')}</p>
       </div>
+      {!showAnswer && (
+        <div className="question-mode-panel">
+          {format.labels.length > 0 && (
+            <div className="question-format-labels">
+              {format.labels.map(label => <span key={label} className="question-format-label">{label}</span>)}
+            </div>
+          )}
+          <button className="question-mode-toggle" type="button" role="switch"
+            aria-checked={question.alternateMode} aria-label="نموذج السؤال البديل"
+            onClick={onToggleMode}>
+            <span className="question-mode-track" aria-hidden="true"><span /></span>
+          </button>
+        </div>
+      )}
       <div className="question-actions">
       {!showAnswer && (
         <div className={'question-timer' + (secondsLeft <= 10 ? ' question-timer--urgent' : '')}
@@ -224,6 +233,13 @@ function App() {
     setGame(g => g.active || !g.order.length || g.used[questionKey(question)] ? g :
       { ...g, active: { ...question, alternateMode: alternateQuestionMode } });
   }
+  function toggleActiveQuestionMode() {
+    if (!activeQuestion) return;
+    const next = !activeQuestion.alternateMode;
+    setAlternateQuestionMode(next);
+    setGame(g => g.active === activeQuestion
+      ? { ...g, active: { ...g.active, alternateMode: next } } : g);
+  }
   function closeQuestion() {
     setGame(g => g.active ? { ...g, active: null } : g);
   }
@@ -255,7 +271,7 @@ function App() {
         </div>
       )}
       {activeQuestion && currentPlayer && <QuestionScreen key={questionKey(activeQuestion)} question={activeQuestion}
-        onClose={closeQuestion} onResolve={(correct, expected) => setGame(g => resolveAttempt(g, correct, expected))} />}
+        onClose={closeQuestion} onToggleMode={toggleActiveQuestionMode} onResolve={(correct, expected) => setGame(g => resolveAttempt(g, correct, expected))} />}
     </>
   );
 }
