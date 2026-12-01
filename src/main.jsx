@@ -183,6 +183,7 @@ function App() {
   const [alternateQuestionMode, setAlternateQuestionMode] = useState(false);
   const [game, setGame] = useState(() => initialGame(cards.length));
   const [ready, setReady] = useState(false);
+  const [visibleCategoryRound, setVisibleCategoryRound] = useState(0);
   const [{ closed, delays, nameDelays }, setCurtains] = useState({
     closed: false,
     delays: Array(cards.length).fill(0),
@@ -195,6 +196,14 @@ function App() {
   const usedCount = Object.keys(game.used).length;
   const roundIndex = nextQuestionIndex(game.used, cards, questionValues.length);
   const finished = usedCount === totalQuestions;
+
+  useEffect(() => {
+    if (!closed || !ready || activeQuestion || roundIndex <= visibleCategoryRound) return;
+    const timer = window.setTimeout(() => {
+      setVisibleCategoryRound(previous => Math.max(previous, roundIndex));
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [closed, ready, activeQuestion, roundIndex, visibleCategoryRound]);
 
   useEffect(() => {
     setReady(false);
@@ -243,8 +252,8 @@ function App() {
           <div className="question-format-labels" aria-label="أنواع الأسئلة">
             {[5, 4, 1].map(index => (
               <span key={index} className="question-format-label"
-                style={{ visibility: roundIndex >= index ? 'visible' : 'hidden' }}
-                aria-hidden={roundIndex < index}>
+                style={{ visibility: visibleCategoryRound >= index ? 'visible' : 'hidden' }}
+                aria-hidden={visibleCategoryRound < index}>
                 {questionFormat(index).labels[0]}
               </span>
             ))}
