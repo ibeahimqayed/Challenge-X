@@ -20,10 +20,10 @@ function randomCurtainDelays(count) {
   return delays;
 }
 
-function Poster({ image, name, color, closed, delay }) {
+function Poster({ image, name, color, closed, delay, nameDelay }) {
   const [ratio, setRatio] = useState(4 / 9);
   return (
-    <section className="opening-card" style={{ '--theme-color': color, '--curtain-delay': `${delay}ms` }}>
+    <section className="opening-card" style={{ '--theme-color': color, '--curtain-delay': `${delay}ms`, '--name-delay': `${nameDelay}ms` }}>
       <h2 className="opening-name" style={{ color }}>{name}</h2>
       <div className="poster-slot">
         <div className="poster" style={{ '--poster-ratio': ratio }}>
@@ -41,15 +41,17 @@ function Poster({ image, name, color, closed, delay }) {
 }
 
 function App() {
-  const [{ closed, delays }, setCurtains] = useState({
+  const [{ closed, delays, nameDelays }, setCurtains] = useState({
     closed: false,
     delays: Array(cards.length).fill(0),
+    nameDelays: Array(cards.length).fill(0),
   });
   function toggleCurtains() {
     const next = !closed;
     setCurtains({
       closed: next,
       delays: next ? randomCurtainDelays(cards.length) : Array(cards.length).fill(0),
+      nameDelays: next ? randomCurtainDelays(cards.length) : Array(cards.length).fill(0),
     });
   }
   return (
@@ -59,7 +61,7 @@ function App() {
         {closed ? 'رفع الستائر' : 'إنزال الستائر'}
       </button>
       <main className="opening" style={{ '--last-curtain-delay': `${Math.max(0, ...delays)}ms` }}>
-        {cards.map((card, index) => <Poster key={card.image} {...card} closed={closed} delay={delays[index]} />)}
+        {cards.map((card, index) => <Poster key={card.image} {...card} closed={closed} delay={delays[index]} nameDelay={nameDelays[index]} />)}
       </main>
     </>
   );
