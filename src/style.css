@@ -402,7 +402,7 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   place-items: center;
 }
 
-/* Large circular countdown below the centered question. */
+/* Plain white countdown beneath the centered question. */
 .question-screen:not(.answer-screen) {
   --question-edge-space: clamp(220px, 27vh, 290px);
 }
@@ -416,29 +416,26 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   padding-top: 24px;
 }
 .question-timer {
-  width: 120px;
-  height: 120px;
-  flex: 0 0 120px;
+  width: auto;
+  min-height: 96px;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 0;
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  background: #111;
-  color: var(--theme-color);
-  font: 400 72px/1 'Lalezar', sans-serif;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font: 400 96px/1 'Lalezar', sans-serif;
   font-variant-numeric: tabular-nums;
 }
-.question-timer--urgent { color: #ff4545; }
-.question-timer small { font-size: 16px; line-height: 1; }
+.question-timer--urgent { color: #fff; }
+.question-timer small { display: none; }
 @media (max-width: 600px), (max-height: 550px) {
   .question-screen:not(.answer-screen) {
     --question-edge-space: 170px;
     --question-padding: 16px;
   }
   .question-screen:not(.answer-screen) .question-actions { padding-top: 12px; gap: 8px; }
-  .question-timer { width: 88px; height: 88px; flex-basis: 88px; font-size: 48px; }
-  .question-timer small { font-size: 12px; }
 }
