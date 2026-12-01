@@ -1,6 +1,24 @@
 import React from 'react';
-import {createRoot} from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
 import './style.css';
-const images=['جوجوتسو كايسن','ناروتو شيبودن','هجوم العمالقة','هنتر'];
-function App(){return <main className="opening">{images.map(name=><img key={name} src={'/images/'+encodeURIComponent(name+'.png')} alt={name} />)}</main>};
-createRoot(document.getElementById('root')).render(<App/>);
+
+const cards = [
+  { image: 'جوجوتسو كايسن', name: 'يحيى', color: '#A478FF' },
+  { image: 'ناروتو شيبودن', name: 'حسين', color: '#FF902B' },
+  { image: 'هجوم العمالقة', name: 'مهند', color: '#A2B477' },
+  { image: 'هنتر', name: 'علي', color: '#43C86A' },
+];
+
+function App() {
+  return (
+    <main className="opening">
+      {cards.map(({ image, name, color }) => (
+        <section className="opening-card" key={image}>
+          <h2 className="opening-name" style={{ color }}>{name}</h2>
+          <img src={'/images/' + encodeURIComponent(image + '.png')} alt={image} />
+        </section>
+      ))}
+    </main>
+  );
+}
+createRoot(document.getElementById('root')).render(<App />);
