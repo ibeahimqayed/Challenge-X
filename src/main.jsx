@@ -96,10 +96,18 @@ function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay
   );
 }
 
+function questionFormat(index) {
+  if (index === 1) return { seconds: 60, labels: ['عدد'] };
+  if (index === 3) return { seconds: 30, labels: ['30 ثانية'] };
+  if (index === 5) return { seconds: 30, labels: ['صح أو خطأ', '30 ثانية'] };
+  return { seconds: 60, labels: [] };
+}
+
 function QuestionScreen({ question, onClose, onResolve }) {
+  const format = questionFormat(question.index);
   const [showAnswer, setShowAnswer] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(60);
-  const remainingMs = useRef(60000);
+  const [secondsLeft, setSecondsLeft] = useState(format.seconds);
+  const remainingMs = useRef(format.seconds * 1000);
 
   useEffect(() => {
     if (showAnswer || remainingMs.current <= 0) return;
@@ -141,6 +149,11 @@ function QuestionScreen({ question, onClose, onResolve }) {
         <span className="question-value">{question.points} نقطة</span>
       </header>
       <div className="question-content" aria-live="polite">
+        {!showAnswer && format.labels.length > 0 && (
+          <div className="question-format-labels">
+            {format.labels.map(label => <span key={label} className="question-format-label">{label}</span>)}
+          </div>
+        )}
         <p>{showAnswer ? (answer || 'لم تُضف الإجابة بعد') : (text || 'لم يُضف نص السؤال بعد')}</p>
       </div>
       <div className="question-actions">
@@ -220,9 +233,8 @@ function App() {
   return (
     <>
       <button className="question-mode-toggle" type="button" role="switch"
-        aria-checked={alternateQuestionMode} aria-label="نموذج السؤال البديل" hidden={!!activeQuestion}
+        aria-checked={alternateQuestionMode} aria-label="نموذج السؤال البديل" hidden={!closed || !ready || !!activeQuestion}
         onClick={() => setAlternateQuestionMode(value => !value)}>
-        <span>نموذج السؤال</span>
         <span className="question-mode-track" aria-hidden="true"><span /></span>
       </button>
       <button className="curtain-toggle" type="button" hidden={!!activeQuestion} aria-pressed={closed}
