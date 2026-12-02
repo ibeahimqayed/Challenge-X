@@ -316,7 +316,7 @@ function SingleLineQuestion({ children, className = '' }) {
   return <p ref={lineRef} className={'single-line-question ' + className}><span ref={textRef}>{children}</span></p>;
 }
 
-function QuestionScreen({ question, onClose, onResolve }) {
+function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const format = questionFormat(question.index, question.alternateMode);
   const isImageRound = question.alternateMode && question.index === 4;
   const [imageIndex, setImageIndex] = useState(1);
@@ -359,7 +359,7 @@ function QuestionScreen({ question, onClose, onResolve }) {
       remainingMs.current = Math.max(0, deadline - performance.now());
     };
   }, [showAnswer, format.seconds]);
-  const baseEntry = questionBank[question.image]?.[question.index];
+  const baseEntry = teamNames ? question.teamEntry : questionBank[question.image]?.[question.index];
   const alternateEntry = alternateQuestionBank[question.image]?.[question.points];
   const entry = question.alternateMode && alternateEntry ? alternateEntry : baseEntry;
   const text = typeof entry === 'string' ? entry : entry?.question;
@@ -425,7 +425,11 @@ function QuestionScreen({ question, onClose, onResolve }) {
       )}
         {showAnswer ? (
           <>
-            <button className="answer-correct" type="button" onClick={() => onResolve(true, question)}>إجابة صحيحة +{question.points}</button>
+            {teamNames ? teamNames.map((name, index) => (
+              <button key={index} className="answer-correct" type="button" onClick={() => onResolve(true, question, index)}>
+                {name} +{question.points}
+              </button>
+            )) : <button className="answer-correct" type="button" onClick={() => onResolve(true, question)}>إجابة صحيحة +{question.points}</button>}
             <button className="answer-pass" type="button" onClick={() => onResolve(false, question)}>لم يجب</button>
           </>
         ) : (
@@ -436,9 +440,9 @@ function QuestionScreen({ question, onClose, onResolve }) {
   );
 }
 
-function App() {
+function IndividualSection({ initialScores }) {
   const [alternateQuestionMode, setAlternateQuestionMode] = useState(false);
-  const [game, setGame] = useState(() => initialGame(cards.length));
+  const [game, setGame] = useState(() => ({ ...initialGame(cards.length), scores: [...initialScores] }));
   const [ready, setReady] = useState(false);
   const [visibleCategoryRound, setVisibleCategoryRound] = useState(0);
   const [{ closed, delays, nameDelays }, setCurtains] = useState({
@@ -544,4 +548,129 @@ function App() {
     </>
   );
 }
+// Team section and durable first-section data, independent of the individual board.
+const teamCategories = ['خمن الشخصية', 'ون فور ال', 'الظل', 'المختلف'];
+const teamQuestionValues = [100, 100, 300, 300, 500];
+const teams = [
+  { id: 'team-1', name: 'الفريق 1', members: ['مهند', 'حسين'], color: '#FF902B' },
+  { id: 'team-2', name: 'الفريق 2', members: ['علي', 'يحيى'], color: '#A478FF' },
+];
+const teamQuestionBank = {};
+const TEAM_STORAGE_KEY = 'challenge-x:team-section:v1';
+
+function readTeamData() {
+  const defaults = { names: teams.map(team => team.name), scores: ['0', '0'], used: {} };
+  try {
+    const stored = JSON.parse(localStorage.getItem(TEAM_STORAGE_KEY) || 'null');
+    if (!stored || typeof stored !== 'object') return defaults;
+    return {
+      names: teams.map((team, index) => typeof stored.names?.[index] === 'string' ? stored.names[index] : team.name),
+      scores: teams.map((_, index) => Number.isFinite(Number(stored.scores?.[index])) ? String(stored.scores[index]) : '0'),
+      used: Object.fromEntries(teamCategories.flatMap(category => teamQuestionValues.map((_, index) => category + ':' + index))
+        .filter(key => stored.used?.[key] === 'answered' || stored.used?.[key] === 'unanswered')
+        .map(key => [key, stored.used[key]])),
+    };
+  } catch { return defaults; }
+}
+function saveTeamData(data) {
+  try { localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(data)); } catch { /* Keep in-memory data when storage is unavailable. */ }
+}
+function splitTeamScores(scores) {
+  return cards.map(card => {
+    const teamIndex = teams.findIndex(team => team.members.includes(card.name));
+    const points = Number(scores[teamIndex]);
+    return String(teamIndex < 0 || !Number.isFinite(points) ? 0 : points / 2);
+  });
+}
+
+function TeamSection({ onContinue }) {
+  const [data, setData] = useState(readTeamData);
+  const [active, setActive] = useState(null);
+  const { names, scores, used } = data;
+  const displayNames = teams.map((team, index) => names[index].trim() || team.name);
+  const total = teamCategories.length * teamQuestionValues.length;
+  const completed = Object.keys(used).length;
+  useEffect(() => { saveTeamData(data); }, [data]);
+  function openQuestion(category, index) {
+    const key = category + ':' + index;
+    if (active || used[key]) return;
+    setActive({ image: category, name: category, index, points: teamQuestionValues[index],
+      color: '#fff', alternateMode: false, teamEntry: teamQuestionBank[category]?.[index], teamKey: key });
+  }
+  function resolveQuestion(correct, expected, teamIndex) {
+    if (!active || active !== expected || (correct && teamIndex !== 0 && teamIndex !== 1)) return;
+    setData(previous => {
+      if (previous.used[active.teamKey]) return previous;
+      return { ...previous,
+        scores: previous.scores.map((score, index) => correct && index === teamIndex
+          ? String((Number(score) || 0) + active.points) : score),
+        used: { ...previous.used, [active.teamKey]: correct ? 'answered' : 'unanswered' } };
+    });
+    setActive(null);
+  }
+  function continueToIndividual() {
+    const finalData = { ...data, names: displayNames, scores: scores.map(score => String(Number.isFinite(Number(score)) ? Number(score) : 0)) };
+    saveTeamData(finalData);
+    onContinue(finalData.scores);
+  }
+  return (
+    <>
+      <main className="team-section" dir="rtl" aria-hidden={active ? true : undefined}>
+        <header className="team-section-header">
+          <h1>القسم الأول</h1>
+          <div className="team-scoreboard">
+            {teams.map((team, index) => (
+              <section className="team-score-card" key={team.id} style={{ '--team-color': team.color }}>
+                <input type="text" className="team-name-input" aria-label={'اسم ' + team.name}
+                  placeholder={team.name} value={names[index]} maxLength={40}
+                  onChange={event => {
+                    const value = event.target.value;
+                    setData(previous => ({ ...previous, names: previous.names.map((name, i) => i === index ? value : name) }));
+                  }}
+                  onBlur={() => setData(previous => ({ ...previous, names: previous.names.map((name, i) => i === index ? name.trim() || team.name : name) }))} />
+                <p>{team.members.join(' و ')}</p>
+                <input type="number" className="team-score-input" aria-label={'نقاط ' + displayNames[index]}
+                  value={scores[index]} onChange={event => {
+                    const value = event.target.value;
+                    setData(previous => ({ ...previous, scores: previous.scores.map((score, i) => i === index ? value : score) }));
+                  }} />
+              </section>
+            ))}
+          </div>
+        </header>
+        <div className="team-category-board">
+          {teamCategories.map(category => (
+            <section key={category} className="team-category">
+              <h2>{category}</h2>
+              <div className="team-question-grid">
+                {teamQuestionValues.map((points, index) => {
+                  const status = used[category + ':' + index];
+                  return <button key={index} type="button"
+                    className={'team-question-tile' + (status ? ' team-question-tile--used' : '')}
+                    disabled={!!active || !!status}
+                    aria-label={category + ' - ' + points + ' نقطة - الخانة ' + (index + 1)}
+                    onClick={() => openQuestion(category, index)}>{points}</button>;
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+        <footer className="team-section-footer">
+          <span role="status">{completed === total ? 'انتهت أسئلة القسم الأول' : completed + ' / ' + total}</span>
+          <button type="button" className="team-continue" onClick={continueToIndividual}>الانتقال إلى القسم الثاني</button>
+        </footer>
+      </main>
+      {active && <QuestionScreen key={active.teamKey} question={active}
+        teamNames={displayNames} onClose={() => setActive(null)} onResolve={resolveQuestion} />}
+    </>
+  );
+}
+
+function App() {
+  const [individualScores, setIndividualScores] = useState(null);
+  return individualScores === null
+    ? <TeamSection onContinue={scores => setIndividualScores(splitTeamScores(scores))} />
+    : <IndividualSection initialScores={individualScores} />;
+}
+
 createRoot(document.getElementById('root')).render(<App />);

@@ -621,3 +621,31 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   pointer-events: auto;
 }
 .question-screen .question-back svg { pointer-events: none; }
+
+/* Independent team challenge board. */
+.team-section { width: 100%; height: 100%; color: #fff; background: #000; font-family: 'Lalezar', sans-serif; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(12px, 2.5vh, 32px); padding: clamp(12px, 3vh, 36px) clamp(12px, 4vw, 76px) 16px; overflow: auto; }
+.team-section h1, .team-section h2, .team-section p { margin: 0; font-weight: 400; }
+.team-section-header { text-align: center; }
+.team-section-header h1 { font-size: clamp(26px, 4vh, 48px); line-height: 1.15; }
+.team-scoreboard { display: flex; justify-content: center; gap: clamp(18px, 5vw, 96px); margin-top: 10px; }
+.team-score-card { min-width: 0; width: min(36%, 340px); padding: 6px 12px; border: 1px solid var(--team-color); border-radius: 6px; }
+.team-name-input { width: 100%; min-width: 0; background: transparent; color: var(--team-color); border: 1px solid transparent; border-radius: 4px; text-align: center; font: 400 clamp(20px, 3vh, 34px)/1.2 'Lalezar', sans-serif; }
+.team-name-input::placeholder { color: var(--team-color); opacity: .8; }
+.team-name-input:hover, .team-name-input:focus { border-color: var(--team-color); outline: none; }
+.team-score-card p { font-size: clamp(18px, 2.8vh, 30px); line-height: 1.2; }
+.team-score-input { width: 100%; height: clamp(32px, 5vh, 54px); background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--team-color); font: 400 clamp(26px, 4.8vh, 48px)/1 'Lalezar', sans-serif; text-align: center; direction: ltr; appearance: textfield; }
+.team-score-input::-webkit-inner-spin-button, .team-score-input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.team-score-input:focus { outline: none; border-color: var(--team-color); }
+.team-category-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); min-height: 0; gap: clamp(8px, 2vw, 32px); }
+.team-category { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; gap: 12px; }
+.team-category h2 { text-align: center; font-size: clamp(18px, 2.5vw, 46px); white-space: nowrap; line-height: 1.3; }
+.team-question-grid { display: flex; flex-direction: column-reverse; gap: clamp(6px, 1.3vh, 14px); min-height: 0; }
+.team-question-tile { flex: 1 1 0; min-height: 30px; display: grid; place-items: center; color: #fff; background: #141414; border: 1px solid #777; border-radius: 6px; font: 400 clamp(24px, 5vh, 58px)/1 'Lalezar', sans-serif; cursor: pointer; }
+.team-question-tile:hover:not(:disabled) { background: #292929; border-color: #fff; }
+.team-question-tile--used { opacity: .25; text-decoration: line-through; cursor: default; }
+.team-section-footer { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 20px; }
+.team-section-footer span { color: #aaa; }
+.team-continue { background: #171717; border: 1px solid #777; border-radius: 5px; color: #fff; font: 400 20px 'Lalezar', sans-serif; padding: 6px 18px; cursor: pointer; }
+.team-continue:hover { background: #292929; }
+.team-section button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (max-width: 650px) { .team-category-board { gap: 6px; } .team-category h2 { font-size: clamp(13px, 3.5vw, 22px); } .team-score-card { width: 45%; } }
