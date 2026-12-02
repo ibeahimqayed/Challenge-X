@@ -623,7 +623,7 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 .question-screen .question-back svg { pointer-events: none; }
 
 /* Independent team challenge board. */
-.team-section { width: 100%; height: 100%; color: #fff; background: #000 url("/images/BK2.png") center center / cover no-repeat; font-family: 'Lalezar', sans-serif; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(12px, 2.5vh, 32px); padding: clamp(12px, 3vh, 36px) clamp(12px, 4vw, 76px) 16px; overflow: auto; }
+.team-section { width: 100%; height: 100%; color: #fff; background: #000 url("/images/BK3.png") center center / cover no-repeat; font-family: 'Lalezar', sans-serif; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(12px, 2.5vh, 32px); padding: clamp(12px, 3vh, 36px) clamp(12px, 4vw, 76px) 16px; overflow: auto; }
 .team-section h1, .team-section h2, .team-section p { margin: 0; font-weight: 400; }
 .team-section-header { text-align: center; }
 .team-section-header h1 { font-size: clamp(26px, 4vh, 48px); line-height: 1.15; }
