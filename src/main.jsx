@@ -681,7 +681,6 @@ function TeamSection({ onContinue }) {
     <>
       <main className="team-section" dir="rtl" aria-hidden={active ? true : undefined}>
         <header className="team-section-header">
-          <h1>القسم الأول</h1>
           <div className="team-scoreboard">
             {teams.map((team, index) => (
               <section className="team-score-card" key={team.id} style={{ '--team-color': team.color }}>
@@ -725,7 +724,7 @@ function TeamSection({ onContinue }) {
         </div>
         <footer className="team-section-footer">
           <span role="status">{completed === total ? 'انتهت أسئلة القسم الأول' : <bdi className="team-western-digits" lang="en-US" dir="ltr">{completed} / {total}</bdi>}</span>
-          <button type="button" className="team-continue" onClick={continueToIndividual}>الانتقال إلى القسم الثاني</button>
+          <button type="button" className="team-continue" onClick={continueToIndividual}>النهاية</button>
         </footer>
       </main>
       {active && <QuestionScreen key={active.teamKey} question={active}
