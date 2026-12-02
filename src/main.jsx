@@ -603,7 +603,7 @@ function IndividualSection({ initialScores, teamResult }) {
   );
 }
 // Team section and durable first-section data, independent of the individual board.
-const teamCategories = ['خمن الشخصية', 'المختلف', 'ون فول ال', 'الظل'];
+const teamCategories = ['خمن الشخصية', 'المختلف', 'ون فور ال', 'الظل'];
 const teamQuestionValues = [100, 100, 300, 300, 500];
 function teamValuesFor(category) {
   return category === 'الظل' || category === 'المختلف' ? teamQuestionValues.slice(0, 4) : teamQuestionValues;
@@ -621,8 +621,8 @@ function readTeamData() {
     const stored = JSON.parse(localStorage.getItem(TEAM_STORAGE_KEY) || 'null');
     if (stored?.used) {
       for (let i = 0; i < 5; i++) {
-        const oldKey = 'ون فور ال:' + i;
-        const newKey = 'ون فول ال:' + i;
+        const oldKey = 'ون فول ال:' + i;
+        const newKey = 'ون فور ال:' + i;
         if (stored.used[oldKey] && !stored.used[newKey]) stored.used[newKey] = stored.used[oldKey];
       }
     }
