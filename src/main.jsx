@@ -707,6 +707,10 @@ function TeamSection({ onContinue }) {
             <section key={category} className="team-category">
               <h2>{category}</h2>
               <div className="team-question-grid">
+                {teamValuesFor(category).length === 4 && (
+                  <button type="button" className="team-question-tile team-question-tile--unavailable"
+                    style={{ gridRow: 1 }} disabled aria-label={category + ' - غير متوفر'} dir="rtl">غير متوفر</button>
+                )}
                 {teamValuesFor(category).map((points, index) => {
                   const status = used[category + ':' + index];
                   return <button key={index} type="button"

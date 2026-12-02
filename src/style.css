@@ -675,3 +675,6 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   direction: ltr;
 }
 @media (prefers-reduced-motion: reduce) { .board-transfer-total { animation: none; } }
+
+/* Keep the absent 500-point slots aligned, without adding playable questions. */
+.team-section .team-question-tile--unavailable { font-family: 'Lalezar', sans-serif !important; font-weight: 400; font-size: clamp(18px, 3.5vh, 38px); direction: rtl; color: #777; background: #101010; border-color: #444; cursor: default; }
