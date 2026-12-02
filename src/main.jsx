@@ -603,7 +603,7 @@ function IndividualSection({ initialScores, teamResult }) {
   );
 }
 // Team section and durable first-section data, independent of the individual board.
-const teamCategories = ['خمن الشخصية', 'ون فور ال', 'الظل', 'المختلف'];
+const teamCategories = ['خمن الشخصية', 'المختلف', 'ون فول ال', 'الظل'];
 const teamQuestionValues = [100, 100, 300, 300, 500];
 function teamValuesFor(category) {
   return category === 'الظل' || category === 'المختلف' ? teamQuestionValues.slice(0, 4) : teamQuestionValues;
@@ -619,6 +619,13 @@ function readTeamData() {
   const defaults = { names: teams.map(team => team.name), scores: ['0', '0'], used: {} };
   try {
     const stored = JSON.parse(localStorage.getItem(TEAM_STORAGE_KEY) || 'null');
+    if (stored?.used) {
+      for (let i = 0; i < 5; i++) {
+        const oldKey = 'ون فور ال:' + i;
+        const newKey = 'ون فول ال:' + i;
+        if (stored.used[oldKey] && !stored.used[newKey]) stored.used[newKey] = stored.used[oldKey];
+      }
+    }
     if (!stored || typeof stored !== 'object') return defaults;
     return {
       names: teams.map((team, index) => typeof stored.names?.[index] === 'string' ? stored.names[index] : team.name),
