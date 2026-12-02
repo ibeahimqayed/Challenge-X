@@ -335,20 +335,30 @@ function QuestionScreen({ question, onClose, onResolve }) {
   const remainingMs = useRef(format.seconds * 1000);
 
   useEffect(() => {
-    if (showAnswer || remainingMs.current <= 0) return;
-    const deadline = performance.now() + remainingMs.current;
+    if (showAnswer) return;
+    let deadline = performance.now() + remainingMs.current;
     function tick() {
       remainingMs.current = Math.max(0, deadline - performance.now());
       setSecondsLeft(Math.ceil(remainingMs.current / 1000));
-      if (remainingMs.current === 0) window.clearInterval(timer);
+    }
+    function resetTime(event) {
+      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if (event.code !== 'KeyT' && event.key?.toLowerCase() !== 't') return;
+      event.preventDefault();
+      remainingMs.current = format.seconds * 1000;
+      deadline = performance.now() + remainingMs.current;
+      setSecondsLeft(format.seconds);
     }
     const timer = window.setInterval(tick, 100);
+    window.addEventListener('keydown', resetTime);
     tick();
     return () => {
       window.clearInterval(timer);
+      window.removeEventListener('keydown', resetTime);
       remainingMs.current = Math.max(0, deadline - performance.now());
     };
-  }, [showAnswer]);
+  }, [showAnswer, format.seconds]);
   const baseEntry = questionBank[question.image]?.[question.index];
   const alternateEntry = alternateQuestionBank[question.image]?.[question.points];
   const entry = question.alternateMode && alternateEntry ? alternateEntry : baseEntry;
