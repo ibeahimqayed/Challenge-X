@@ -662,3 +662,16 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 .board-transfer-share { position: absolute; transform: translate(var(--share-offset), -50%); font-size: clamp(28px, 5vw, 92px); line-height: 1; font-weight: 700; white-space: nowrap; text-shadow: 0 2px 8px #000; transition: left 1200ms cubic-bezier(.2,.75,.25,1), top 1200ms cubic-bezier(.2,.75,.25,1), transform 1200ms ease, font-size 1200ms ease, color 1200ms ease; }
 .board-transfer-share--arrived { transform: translate(-50%, -50%); font-size: 40px; }
 @media(prefers-reduced-motion: reduce) { .board-transfer-share { transition: none; } }
+
+/* Reveal the totals only after the curtain sequence; numbers zoom in without team labels. */
+.board-transfer-total { animation: board-total-zoom 650ms cubic-bezier(.2,.75,.25,1) both; }
+@keyframes board-total-zoom {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.15); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+.team-section .team-question-tile, .team-section .team-score-input, .team-section .team-western-digits {
+  font-family: Arial, sans-serif !important;
+  font-variant-numeric: lining-nums tabular-nums;
+  direction: ltr;
+}
+@media (prefers-reduced-motion: reduce) { .board-transfer-total { animation: none; } }
