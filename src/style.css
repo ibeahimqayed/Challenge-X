@@ -640,8 +640,8 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 .team-category { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; gap: 12px; }
 .team-category h2 { text-align: center; font-size: clamp(18px, 2.5vw, 46px); white-space: nowrap; line-height: 1.3; }
 .team-question-grid { display: flex; flex-direction: column-reverse; gap: clamp(6px, 1.3vh, 14px); min-height: 0; }
-.team-question-tile { flex: 1 1 0; min-height: 30px; display: grid; place-items: center; color: #fff; background: rgba(20, 20, 20, 0.1); border: 1px solid #777; border-radius: 6px; font: 400 clamp(24px, 5vh, 58px)/1 'Lalezar', sans-serif; cursor: pointer; }
-.team-question-tile:hover:not(:disabled) { background: rgba(41, 41, 41, 0.1); border-color: #fff; }
+.team-question-tile { flex: 1 1 0; min-height: 30px; display: grid; place-items: center; color: #fff; background: rgba(20, 20, 20, 0.2); border: 1px solid #B39A63; border-radius: 6px; font: 400 clamp(24px, 5vh, 58px)/1 'Lalezar', sans-serif; cursor: pointer; }
+.team-question-tile:hover:not(:disabled) { background: rgba(41, 41, 41, 0.2); border-color: #D0B780; }
 .team-question-tile--used { opacity: .25; text-decoration: line-through; cursor: default; }
 .team-section-footer { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 20px; }
 .team-section-footer span { color: #aaa; }
@@ -677,4 +677,4 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 @media (prefers-reduced-motion: reduce) { .board-transfer-total { animation: none; } }
 
 /* Keep the absent 500-point slots aligned, without adding playable questions. */
-.team-section .team-question-tile--unavailable { font-family: 'Lalezar', sans-serif !important; font-weight: 400; font-size: clamp(18px, 3.5vh, 38px); direction: rtl; color: #777; background: rgba(16, 16, 16, 0.1); border-color: #444; cursor: default; }
+.team-section .team-question-tile--unavailable { font-family: 'Lalezar', sans-serif !important; font-weight: 400; font-size: clamp(18px, 3.5vh, 38px); direction: rtl; color: #777; background: rgba(16, 16, 16, 0.2); border-color: #716044; cursor: default; }
