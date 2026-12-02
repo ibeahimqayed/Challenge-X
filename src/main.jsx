@@ -283,7 +283,7 @@ function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay
 function questionFormat(index) {
   if (index === 1) return { seconds: 60, labels: ['عدد'] };
   if (index === 4) return { seconds: 40, labels: ['40 ثانية'] };
-  if (index === 5) return { seconds: 30, labels: ['صح أو خطأ'] };
+  if (index === 5) return { seconds: 60, labels: ['صح أو خطأ'] };
   return { seconds: 60, labels: [] };
 }
 
