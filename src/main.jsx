@@ -365,7 +365,8 @@ function QuestionScreen({ question, onClose, onResolve }) {
   const text = typeof entry === 'string' ? entry : entry?.question;
   const answer = isImageRound ? undefined : (typeof entry === 'object' && entry !== null ? entry.answer : undefined);
   function goBack() {
-    if (showAnswer) setShowAnswer(false);
+    if (isImageRound) onClose();
+    else if (showAnswer) setShowAnswer(false);
     else onClose();
   }
   return (
