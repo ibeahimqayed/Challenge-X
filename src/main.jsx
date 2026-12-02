@@ -609,8 +609,8 @@ function teamValuesFor(category) {
   return category === 'الظل' || category === 'المختلف' ? teamQuestionValues.slice(0, 4) : teamQuestionValues;
 }
 const teams = [
-  { id: 'team-1', name: 'الفريق 1', members: ['مهند', 'حسين'], color: '#446B73' },
-  { id: 'team-2', name: 'الفريق 2', members: ['علي', 'يحيى'], color: '#5A393A' },
+  { id: 'team-1', name: 'الفريق 1', members: ['مهند', 'حسين'], color: '#639BA5' },
+  { id: 'team-2', name: 'الفريق 2', members: ['علي', 'يحيى'], color: '#AA6668' },
 ];
 const teamQuestionBank = {};
 const TEAM_STORAGE_KEY = 'challenge-x:team-section:v1';
