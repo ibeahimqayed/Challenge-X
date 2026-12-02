@@ -472,7 +472,7 @@ function BoardScoreTransfer({ result, ready, boardRef, onDone }) {
         const total = Number(result.scores[index]) || 0;
         const origin = index === 0 ? '75vw' : '25vw';
         return stage === 'totals'
-          ? <div key={team.id} className="board-transfer-total" style={{ left: origin, color: team.color }}>
+          ? <div key={team.id} className="board-transfer-total" style={{ left: origin, color: '#FFFFFF' }}>
               <span className="board-transfer-number" lang="en-US" dir="ltr">{total}</span>
             </div>
           : team.members.map((member, memberIndex) => {
@@ -482,7 +482,7 @@ function BoardScoreTransfer({ result, ready, boardRef, onDone }) {
                   left: arrived ? target.x + 'px' : origin,
                   top: arrived ? target.y + 'px' : '50vh',
                   '--share-offset': memberIndex === 0 ? '-65%' : '65%',
-                  color: arrived ? cards.find(card => card.name === member).color : team.color,
+                  color: arrived ? cards.find(card => card.name === member).color : '#FFFFFF',
                 }}>{total / 2}</span>;
             });
       })}
