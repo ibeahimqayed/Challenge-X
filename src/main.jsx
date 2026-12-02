@@ -238,14 +238,14 @@ function resolveAttempt(game, correct, expected) {
     used: { ...game.used, [questionKey(active)]: correct ? 'answered' : 'unanswered' } };
 }
 
-function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay, onOpenQuestion, score, onScoreChange, used, isCurrent, ready, roundIndex }) {
+function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay, onOpenQuestion, score, onScoreChange, used, isCurrent, ready, roundIndex, hideScore = false }) {
   const [ratio, setRatio] = useState(4 / 9);
   return (
     <section className={'opening-card' + (isCurrent && ready ? ' is-current' : '')} style={{ '--theme-color': color, '--poster-offset': `${posterOffset}px`, '--poster-ratio': ratio, '--curtain-delay': `${delay}ms`, '--name-delay': `${nameDelay}ms` }}>
       <div className="player-identity">
         <h2 className="opening-name" style={{ color }}>{name}</h2>
         <img className="player-avatar" style={name === 'حسين' ? { objectPosition: '50% calc(25% + 5px)' } : undefined} src={'/images/' + encodeURIComponent(name + '.png')} alt={name} />
-        <input className="player-score" type="text" inputMode="numeric"
+        <input className="player-score" data-player={name} style={{ visibility: hideScore ? 'hidden' : undefined }} type="text" inputMode="numeric"
           aria-label={'نقاط ' + name} value={score} disabled={!ready}
           onFocus={e => e.currentTarget.select()}
           onChange={e => { if (/^-?\d*$/.test(e.target.value)) onScoreChange(e.target.value); }}
@@ -387,7 +387,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       </button>
       <header className="question-header">
         <h1 id="question-heading">{question.image}</h1>
-        <span className="question-value">{question.points} نقطة</span>
+        <span className="question-value">{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
       <div className="question-content" aria-live="polite">
         {isImageRound && !showAnswer ? (
@@ -427,7 +427,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           <>
             {teamNames ? teamNames.map((name, index) => (
               <button key={index} className="answer-correct" type="button" onClick={() => onResolve(true, question, index)}>
-                {name} +{question.points}
+                {name} <bdi className="team-western-digits" lang="en-US" dir="ltr">+{question.points}</bdi>
               </button>
             )) : <button className="answer-correct" type="button" onClick={() => onResolve(true, question)}>إجابة صحيحة +{question.points}</button>}
             <button className="answer-pass" type="button" onClick={() => onResolve(false, question)}>لم يجب</button>
@@ -440,7 +440,61 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   );
 }
 
-function IndividualSection({ initialScores }) {
+// This animation is mounted inside the individual board, not on a separate screen.
+function BoardScoreTransfer({ result, ready, boardRef, onDone }) {
+  const [stage, setStage] = useState('totals');
+  const [targets, setTargets] = useState({});
+  const [arrived, setArrived] = useState(false);
+  const reducedMotion = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(() => {
+      const positions = {};
+      boardRef.current?.querySelectorAll('.player-score[data-player]').forEach(node => {
+        const rect = node.getBoundingClientRect();
+        positions[node.dataset.player] = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      });
+      if (Object.keys(positions).length !== cards.length) { onDone(); return; }
+      setTargets(positions);
+      setStage('shares');
+    }, reducedMotion.current ? 250 : 1400);
+    return () => window.clearTimeout(timer);
+  }, [ready, boardRef, onDone]);
+  useEffect(() => {
+    if (stage !== 'shares') return;
+    const start = window.setTimeout(() => setArrived(true), reducedMotion.current ? 0 : 300);
+    const finish = window.setTimeout(onDone, reducedMotion.current ? 300 : 1650);
+    return () => { window.clearTimeout(start); window.clearTimeout(finish); };
+  }, [stage, onDone]);
+  return (
+    <div className="board-score-transfer" aria-live="polite">
+      {teams.map((team, index) => {
+        const total = Number(result.scores[index]) || 0;
+        const origin = index === 0 ? '75vw' : '25vw';
+        return stage === 'totals'
+          ? <div key={team.id} className="board-transfer-total" style={{ left: origin, color: team.color }}>
+              <span className="board-transfer-name">{result.names[index] || team.name}</span>
+              <span className="board-transfer-number" lang="en-US" dir="ltr">{total}</span>
+            </div>
+          : team.members.map((member, memberIndex) => {
+              const target = targets[member];
+              return <span key={member} className={'board-transfer-share' + (arrived ? ' board-transfer-share--arrived' : '')}
+                lang="en-US" dir="ltr" style={{
+                  left: arrived ? target.x + 'px' : origin,
+                  top: arrived ? target.y + 'px' : '50vh',
+                  '--share-offset': memberIndex === 0 ? '-65%' : '65%',
+                  color: arrived ? cards.find(card => card.name === member).color : team.color,
+                }}>{total / 2}</span>;
+            });
+      })}
+    </div>
+  );
+}
+
+function IndividualSection({ initialScores, teamResult }) {
+  const boardRef = useRef(null);
+  const [transferDone, setTransferDone] = useState(!teamResult);
+  const finishScoreTransfer = React.useCallback(() => setTransferDone(true), []);
   const [alternateQuestionMode, setAlternateQuestionMode] = useState(false);
   const [game, setGame] = useState(() => ({ ...initialGame(cards.length), scores: [...initialScores] }));
   const [ready, setReady] = useState(false);
@@ -493,7 +547,7 @@ function IndividualSection({ initialScores }) {
     });
   }
   function openQuestion(question) {
-    if (!ready || finished) return;
+    if (!ready || !transferDone || finished) return;
     setGame(g => {
       if (g.active || !g.order.length || g.used[questionKey(question)] ||
         question.index !== nextQuestionIndex(g.used, cards, questionValues.length)) return g;
@@ -508,7 +562,7 @@ function IndividualSection({ initialScores }) {
   }
   return (
     <>
-      {closed && ready && !activeQuestion && (
+      {closed && ready && transferDone && !activeQuestion && (
         <div className="question-mode-panel">
           <div className="question-format-labels" aria-label="أنواع الأسئلة">
             {[5, 4, 1].map(index => (
@@ -526,18 +580,19 @@ function IndividualSection({ initialScores }) {
           </button>
         </div>
       )}
-      <button className="curtain-toggle" type="button" hidden={!!activeQuestion} aria-pressed={closed}
+      <button className="curtain-toggle" type="button" hidden={!!activeQuestion} disabled={closed && !transferDone} aria-pressed={closed}
         onClick={toggleCurtains}>
         {closed ? 'رفع الستائر' : 'إنزال الستائر'}
       </button>
-      <main className="opening" aria-hidden={activeQuestion ? true : undefined}
+      <main ref={boardRef} className="opening" aria-hidden={activeQuestion ? true : undefined}
         style={{ visibility: activeQuestion ? 'hidden' : undefined, '--last-curtain-delay': `${Math.max(0, ...delays)}ms`, '--last-question-delay': `${Math.max(0, ...nameDelays)}ms` }}>
         {cards.map((card, index) => <Poster key={card.image} {...card} closed={closed}
           delay={delays[index]} nameDelay={nameDelays[index]} onOpenQuestion={openQuestion}
           score={game.scores[index]} onScoreChange={value => changeScore(index, value)}
-          used={game.used} roundIndex={roundIndex} ready={ready && !activeQuestion} isCurrent={!finished && currentIndex === index} />)}
+          used={game.used} roundIndex={roundIndex} hideScore={!transferDone} ready={ready && transferDone && !activeQuestion} isCurrent={!finished && currentIndex === index} />)}
+        {teamResult && !transferDone && <BoardScoreTransfer result={teamResult} ready={ready} boardRef={boardRef} onDone={finishScoreTransfer} />}
       </main>
-      {closed && ready && !activeQuestion && currentPlayer && (
+      {closed && ready && transferDone && !activeQuestion && currentPlayer && (
         <div className="turn-status" role="status" style={{ '--player-color': finished ? '#fff' : currentPlayer.color }}>
           <span>{finished ? 'انتهت جميع الأسئلة' : 'الدور: ' + currentPlayer.name}</span>
           <span className="turn-remaining">{usedCount} / {totalQuestions}</span>
@@ -551,9 +606,12 @@ function IndividualSection({ initialScores }) {
 // Team section and durable first-section data, independent of the individual board.
 const teamCategories = ['خمن الشخصية', 'ون فور ال', 'الظل', 'المختلف'];
 const teamQuestionValues = [100, 100, 300, 300, 500];
+function teamValuesFor(category) {
+  return category === 'الظل' || category === 'المختلف' ? teamQuestionValues.slice(0, 4) : teamQuestionValues;
+}
 const teams = [
-  { id: 'team-1', name: 'الفريق 1', members: ['مهند', 'حسين'], color: '#FF902B' },
-  { id: 'team-2', name: 'الفريق 2', members: ['علي', 'يحيى'], color: '#A478FF' },
+  { id: 'team-1', name: 'الفريق 1', members: ['مهند', 'حسين'], color: '#FF4545' },
+  { id: 'team-2', name: 'الفريق 2', members: ['علي', 'يحيى'], color: '#38BDF8' },
 ];
 const teamQuestionBank = {};
 const TEAM_STORAGE_KEY = 'challenge-x:team-section:v1';
@@ -566,7 +624,7 @@ function readTeamData() {
     return {
       names: teams.map((team, index) => typeof stored.names?.[index] === 'string' ? stored.names[index] : team.name),
       scores: teams.map((_, index) => Number.isFinite(Number(stored.scores?.[index])) ? String(stored.scores[index]) : '0'),
-      used: Object.fromEntries(teamCategories.flatMap(category => teamQuestionValues.map((_, index) => category + ':' + index))
+      used: Object.fromEntries(teamCategories.flatMap(category => teamValuesFor(category).map((_, index) => category + ':' + index))
         .filter(key => stored.used?.[key] === 'answered' || stored.used?.[key] === 'unanswered')
         .map(key => [key, stored.used[key]])),
     };
@@ -588,13 +646,13 @@ function TeamSection({ onContinue }) {
   const [active, setActive] = useState(null);
   const { names, scores, used } = data;
   const displayNames = teams.map((team, index) => names[index].trim() || team.name);
-  const total = teamCategories.length * teamQuestionValues.length;
+  const total = teamCategories.reduce((sum, category) => sum + teamValuesFor(category).length, 0);
   const completed = Object.keys(used).length;
   useEffect(() => { saveTeamData(data); }, [data]);
   function openQuestion(category, index) {
     const key = category + ':' + index;
-    if (active || used[key]) return;
-    setActive({ image: category, name: category, index, points: teamQuestionValues[index],
+    if (active || used[key] || teamValuesFor(category)[index] === undefined) return;
+    setActive({ image: category, name: category, index, points: teamValuesFor(category)[index],
       color: '#fff', alternateMode: false, teamEntry: teamQuestionBank[category]?.[index], teamKey: key });
   }
   function resolveQuestion(correct, expected, teamIndex) {
@@ -611,7 +669,7 @@ function TeamSection({ onContinue }) {
   function continueToIndividual() {
     const finalData = { ...data, names: displayNames, scores: scores.map(score => String(Number.isFinite(Number(score)) ? Number(score) : 0)) };
     saveTeamData(finalData);
-    onContinue(finalData.scores);
+    onContinue(finalData);
   }
   return (
     <>
@@ -628,8 +686,7 @@ function TeamSection({ onContinue }) {
                     setData(previous => ({ ...previous, names: previous.names.map((name, i) => i === index ? value : name) }));
                   }}
                   onBlur={() => setData(previous => ({ ...previous, names: previous.names.map((name, i) => i === index ? name.trim() || team.name : name) }))} />
-                <p>{team.members.join(' و ')}</p>
-                <input type="number" className="team-score-input" aria-label={'نقاط ' + displayNames[index]}
+                <input type="number" lang="en-US" dir="ltr" className="team-score-input" aria-label={'نقاط ' + displayNames[index]}
                   value={scores[index]} onChange={event => {
                     const value = event.target.value;
                     setData(previous => ({ ...previous, scores: previous.scores.map((score, i) => i === index ? value : score) }));
@@ -643,11 +700,11 @@ function TeamSection({ onContinue }) {
             <section key={category} className="team-category">
               <h2>{category}</h2>
               <div className="team-question-grid">
-                {teamQuestionValues.map((points, index) => {
+                {teamValuesFor(category).map((points, index) => {
                   const status = used[category + ':' + index];
                   return <button key={index} type="button"
                     className={'team-question-tile' + (status ? ' team-question-tile--used' : '')}
-                    disabled={!!active || !!status}
+                    disabled={!!active || !!status} lang="en-US" dir="ltr" style={{ gridRow: 5 - index }}
                     aria-label={category + ' - ' + points + ' نقطة - الخانة ' + (index + 1)}
                     onClick={() => openQuestion(category, index)}>{points}</button>;
                 })}
@@ -656,7 +713,7 @@ function TeamSection({ onContinue }) {
           ))}
         </div>
         <footer className="team-section-footer">
-          <span role="status">{completed === total ? 'انتهت أسئلة القسم الأول' : completed + ' / ' + total}</span>
+          <span role="status">{completed === total ? 'انتهت أسئلة القسم الأول' : <bdi className="team-western-digits" lang="en-US" dir="ltr">{completed} / {total}</bdi>}</span>
           <button type="button" className="team-continue" onClick={continueToIndividual}>الانتقال إلى القسم الثاني</button>
         </footer>
       </main>
@@ -667,10 +724,10 @@ function TeamSection({ onContinue }) {
 }
 
 function App() {
-  const [individualScores, setIndividualScores] = useState(null);
-  return individualScores === null
-    ? <TeamSection onContinue={scores => setIndividualScores(splitTeamScores(scores))} />
-    : <IndividualSection initialScores={individualScores} />;
+  const [teamResult, setTeamResult] = useState(null);
+  return teamResult === null
+    ? <TeamSection onContinue={setTeamResult} />
+    : <IndividualSection initialScores={splitTeamScores(teamResult.scores)} teamResult={teamResult} />;
 }
 
 createRoot(document.getElementById('root')).render(<App />);
