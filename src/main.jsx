@@ -280,9 +280,9 @@ function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay
   );
 }
 
-function questionFormat(index) {
+function questionFormat(index, alternateMode = false) {
   if (index === 1) return { seconds: 60, labels: ['عدد'] };
-  if (index === 4) return { seconds: 40, labels: ['40 ثانية'] };
+  if (index === 4) return { seconds: alternateMode ? 40 : 60, labels: ['40 ثانية'] };
   if (index === 5) return { seconds: 60, labels: ['صح أو خطأ'] };
   return { seconds: 60, labels: [] };
 }
@@ -317,7 +317,7 @@ function SingleLineQuestion({ children, className = '' }) {
 }
 
 function QuestionScreen({ question, onClose, onResolve }) {
-  const format = questionFormat(question.index);
+  const format = questionFormat(question.index, question.alternateMode);
   const isImageRound = question.alternateMode && question.index === 4;
   const [imageIndex, setImageIndex] = useState(1);
   const imagePath = '/images/' + encodeURIComponent(question.name) + '/';
