@@ -672,6 +672,13 @@ function TeamSection({ onContinue }) {
     });
     setActive(null);
   }
+  function resetTeamData() {
+    if (!window.confirm('هل تريد استعادة البيانات الافتراضية؟ سيتم تصفير النقاط وإتاحة جميع الأسئلة من جديد.')) return;
+    const defaults = { names: teams.map(team => team.name), scores: ['0', '0'], used: {} };
+    setActive(null);
+    setData(defaults);
+    saveTeamData(defaults);
+  }
   function continueToIndividual() {
     const finalData = { ...data, names: displayNames, scores: scores.map(score => String(Number.isFinite(Number(score)) ? Number(score) : 0)) };
     saveTeamData(finalData);
@@ -681,7 +688,8 @@ function TeamSection({ onContinue }) {
     <>
       <main className="team-section" dir="rtl" aria-hidden={active ? true : undefined}>
         <header className="team-section-header">
-          <div className="team-scoreboard">
+          <div className="team-scoreboard" style={{ position: 'relative' }}>
+            <button type="button" onClick={resetTeamData} disabled={!!active} className="team-reset-button" style={{ position: 'absolute', left: '50%', top: '65%', transform: 'translate(-50%, -50%)', zIndex: 2, whiteSpace: 'nowrap', background: 'rgba(0,0,0,.55)', border: '1px solid #B39A63', borderRadius: '5px', padding: '4px 10px', color: '#fff', font: '400 16px Lalezar, sans-serif', cursor: 'pointer' }}>استعادة البيانات</button>
             {teams.map((team, index) => (
               <section className="team-score-card" key={team.id} style={{ '--team-color': team.color }}>
                 <input type="text" className="team-name-input" aria-label={'اسم ' + team.name}
