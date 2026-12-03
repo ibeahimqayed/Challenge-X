@@ -1,8 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
-const hamyVoiceUrl = new URL('../هاميتس.mp3', import.meta.url).href;
-const fushiVoiceUrl = new URL('../فوشي.mp3', import.meta.url).href;
+const hamyVoiceUrl = '/images/' + encodeURIComponent('هاميتس.mp3');
+const moriVoiceUrl = '/images/' + encodeURIComponent('موري.MP3');
 
 const questionValues = [100, 100, 100, 300, 300, 500];
 // Each anime has six independent question slots, including repeated values.
@@ -662,13 +662,13 @@ function splitTeamScores(scores, swapped = false) {
 
 // Mount a fresh typewriter animation each time the dialogue opens.
 const hamyDialogueLines = [
-  'يا فتى، يا لها من نظرة متعجرفة تحملها في عينيك!',
-  'هاها، أتساءل إلى متى ستستمر هذه الثقة',
+  'أتساءل، أي نوع من الكتب سيبقى بعد موت رجل مثلك؟',
+  'هاها، هيا يا زعيم المافيا، واجهني وراهن على حياتك',
 ].map(line => Array.from(line));
 
-const fushiDialogueLines = [
-  'أنا لم آتِ لاستعراض قوتي',
-  'لكنني لن أسمح لكِ بفعل ما يحلو لكِ',
+const moriDialogueLines = [
+  'ها، يا لكِ من امرأة عدائية!',
+  'هاميتس ميسيتا، تعلمين أنني لن أسمح لكِ بالخروج من هنا على قيد الحياة',
 ].map(line => Array.from(line));
 
 // Restore the original fast character-by-character typewriter.
@@ -777,13 +777,13 @@ function TeamSection({ onContinue }) {
   const [data, setData] = useState(readTeamData);
   const [active, setActive] = useState(null);
   const [hamyDialogue, setHamyDialogue] = useState(false);
-  const [fushiReply, setFushiReply] = useState(false);
+  const [moriReply, setMoriReply] = useState(false);
   const [hamyTextDone, setHamyTextDone] = useState(false);
   const [hamyAudioDone, setHamyAudioDone] = useState(false);
   const [hamyVoiceFailed, setHamyVoiceFailed] = useState(false);
-  const [fushiVoiceFailed, setFushiVoiceFailed] = useState(false);
+  const [moriVoiceFailed, setMoriVoiceFailed] = useState(false);
   const hamyAudioRef = useRef(null);
-  const fushiAudioRef = useRef(null);
+  const moriAudioRef = useRef(null);
   const dialogueSession = useRef(0);
   const [sentenceCues, setSentenceCues] = useState([undefined, undefined]);
   useEffect(() => {
@@ -791,12 +791,12 @@ function TeamSection({ onContinue }) {
     const expected = lines => (lines[0].length + 4) / (lines[0].length + lines[1].length + 8);
     Promise.all([
       findDialogueSecondLineCue(hamyVoiceUrl, expected(hamyDialogueLines)),
-      findDialogueSecondLineCue(fushiVoiceUrl, expected(fushiDialogueLines)),
+      findDialogueSecondLineCue(moriVoiceUrl, expected(moriDialogueLines)),
     ]).then(cues => { if (live) setSentenceCues(cues); });
     return () => { live = false; };
   }, []);
   function stopDialogueAudio() {
-    for (const audio of [hamyAudioRef.current, fushiAudioRef.current]) {
+    for (const audio of [hamyAudioRef.current, moriAudioRef.current]) {
       if (!audio) continue;
       audio.pause();
       try { audio.currentTime = 0; } catch {}
@@ -806,21 +806,21 @@ function TeamSection({ onContinue }) {
     dialogueSession.current += 1;
     stopDialogueAudio();
     setHamyDialogue(false);
-    setFushiReply(false);
+    setMoriReply(false);
     setHamyTextDone(false);
     setHamyAudioDone(false);
     setHamyVoiceFailed(false);
-    setFushiVoiceFailed(false);
+    setMoriVoiceFailed(false);
   }
   function toggleDialogue() {
     if (hamyDialogue) { closeDialogue(); return; }
     stopDialogueAudio();
     const session = ++dialogueSession.current;
-    setFushiReply(false);
+    setMoriReply(false);
     setHamyTextDone(false);
     setHamyAudioDone(false);
     setHamyVoiceFailed(false);
-    setFushiVoiceFailed(false);
+    setMoriVoiceFailed(false);
     setHamyDialogue(true);
     const audio = hamyAudioRef.current;
     if (!audio) { setHamyVoiceFailed(true); setHamyAudioDone(true); return; }
@@ -830,18 +830,18 @@ function TeamSection({ onContinue }) {
     });
   }
   useEffect(() => {
-    if (!hamyDialogue || !hamyTextDone || !hamyAudioDone || fushiReply) return;
+    if (!hamyDialogue || !hamyTextDone || !hamyAudioDone || moriReply) return;
     const timer = window.setTimeout(() => {
-      setFushiReply(true);
+      setMoriReply(true);
       const session = dialogueSession.current;
-      const reply = fushiAudioRef.current;
-      if (!reply) setFushiVoiceFailed(true);
-      else reply.play().catch(() => { if (dialogueSession.current === session) setFushiVoiceFailed(true); });
+      const reply = moriAudioRef.current;
+      if (!reply) setMoriVoiceFailed(true);
+      else reply.play().catch(() => { if (dialogueSession.current === session) setMoriVoiceFailed(true); });
     }, 200);
     return () => window.clearTimeout(timer);
-  }, [hamyDialogue, hamyTextDone, hamyAudioDone, fushiReply]);
+  }, [hamyDialogue, hamyTextDone, hamyAudioDone, moriReply]);
   useEffect(() => {
-    const audioElements = [hamyAudioRef.current, fushiAudioRef.current];
+    const audioElements = [hamyAudioRef.current, moriAudioRef.current];
     return () => {
       dialogueSession.current += 1;
       for (const audio of audioElements) {
@@ -894,7 +894,7 @@ function TeamSection({ onContinue }) {
         onKeyDown={event => { if (event.key === 'Escape' && hamyDialogue) closeDialogue(); }}>
         <audio ref={hamyAudioRef} src={hamyVoiceUrl} preload="auto" hidden
           onEnded={() => setHamyAudioDone(true)} onError={() => { setHamyVoiceFailed(true); setHamyAudioDone(true); }} />
-        <audio ref={fushiAudioRef} src={fushiVoiceUrl} preload="auto" hidden onError={() => setFushiVoiceFailed(true)} />
+        <audio ref={moriAudioRef} src={moriVoiceUrl} preload="auto" hidden onError={() => setMoriVoiceFailed(true)} />
         {hamyDialogue && !active && (
           <button type="button" aria-label="إغلاق المحادثة" data-hamy-dialogue="true" onClick={closeDialogue}
             style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', zIndex: 14, background: 'rgba(0, 0, 0, 0.7)', border: 0, padding: 0, cursor: 'default' }} />
@@ -918,21 +918,21 @@ function TeamSection({ onContinue }) {
             </div>
           </aside>
         )}
-        {hamyDialogue && !active && fushiReply && (
-          <aside data-hamy-dialogue="true" role="region" aria-label="رد فوشي"
+        {hamyDialogue && !active && moriReply && (
+          <aside data-hamy-dialogue="true" role="region" aria-label="رد موري"
             style={{ position: 'fixed', zIndex: 15, top: '65%', left: '50%', transform: 'translate(-50%, -50%)', width: 'min(960px, 92vw)', display: 'flex', alignItems: 'center', gap: 'clamp(8px, 1.5vw, 24px)', direction: 'rtl', pointerEvents: 'auto' }}>
             <div style={{ flex: '0 0 auto', position: 'relative', width: 'clamp(76px, 10vw, 156px)', aspectRatio: '1', borderRadius: '50%', border: '3px solid #B39A63', padding: 4, background: '#17212C', boxShadow: '0 0 0 2px #10141A', overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
-              <span aria-hidden="true" style={{ color: '#B39A63', fontSize: 32 }}>ف</span>
-              <img src={'/images/' + encodeURIComponent('فوشي.png')} alt="فوشي"
+              <span aria-hidden="true" style={{ color: '#B39A63', fontSize: 32 }}>م</span>
+              <img src={'/images/' + encodeURIComponent('موري.png')} alt="موري"
                 onError={event => { event.currentTarget.style.display = 'none'; }}
                 style={{ position: 'absolute', inset: 4, width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center' }} />
             </div>
             <div dir="rtl" style={{ flex: '1 1 0', minWidth: 0, position: 'relative', border: '2px solid #B39A63', borderRadius: 6, overflow: 'hidden', background: '#F0EBDF', color: '#181B20', boxShadow: '0 0 0 3px #222831, 0 5px 20px rgba(0,0,0,.4)', fontFamily: 'Lalezar, sans-serif' }}>
               <div style={{ background: '#18212C', borderBottom: '2px solid #B39A63', color: '#D8C18B', padding: '7px 20px', borderRadius: '3px 3px 0 0', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.3 }}>
-                <span>فوشي</span>
+                <span>موري</span>
               </div>
               <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
-                <HamyTypewriter lines={fushiDialogueLines} audioRef={fushiAudioRef} audioFailed={fushiVoiceFailed} secondLineCue={sentenceCues[1]} />
+                <HamyTypewriter lines={moriDialogueLines} audioRef={moriAudioRef} audioFailed={moriVoiceFailed} secondLineCue={sentenceCues[1]} />
               </div>
             </div>
           </aside>
@@ -946,7 +946,7 @@ function TeamSection({ onContinue }) {
               }}
               style={{ position: 'absolute', left: '50%', top: '22%', transform: 'translate(-50%, -50%)', width: '20px', height: '20px', margin: 0, accentColor: '#B39A63', cursor: 'pointer', zIndex: 2 }} />
             <button type="button" onClick={resetTeamData} disabled={!!active} className="team-reset-button" style={{ position: 'absolute', left: '50%', top: '65%', transform: 'translate(-50%, -50%)', zIndex: 2, whiteSpace: 'nowrap', background: 'rgba(0,0,0,.55)', border: '1px solid #B39A63', borderRadius: '5px', padding: '4px 10px', color: '#fff', font: '400 16px Lalezar, sans-serif', cursor: 'pointer' }}>استعادة البيانات</button>
-            <button type="button" aria-label="تشغيل محادثة هاميتس وفوشي" aria-expanded={hamyDialogue} disabled={!!active || hamyDialogue}
+            <button type="button" aria-label="تشغيل محادثة هاميتس وموري" aria-expanded={hamyDialogue} disabled={!!active || hamyDialogue}
               onClick={toggleDialogue}
               style={{ position: 'absolute', left: '50%', top: 'calc(65% + 20px)', transform: 'translateX(-50%)', width: '110px', height: '28px', zIndex: 3, opacity: 0, background: 'transparent', border: 0, padding: 0, cursor: 'default' }} />
 
