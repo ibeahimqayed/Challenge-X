@@ -667,8 +667,8 @@ const hamyDialogueLines = [
 ].map(line => Array.from(line));
 
 const fushiDialogueLines = [
-  'أنا لا أسعى لاستعراض قوتي.',
-  'لكنني لن أترككِ تفعلين ما يحلو لكِ.',
+  'أنا لم آتِ لاستعراض قوتي.',
+  'لكنني لن أسمح لكِ بفعل ما يحلو لكِ.',
 ].map(line => Array.from(line));
 
 function HamyTypewriter({ lines = hamyDialogueLines, onComplete }) {
