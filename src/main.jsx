@@ -663,12 +663,12 @@ function splitTeamScores(scores, swapped = false) {
 // Mount a fresh typewriter animation each time the dialogue opens.
 const hamyDialogueLines = [
   'يا فتى، يا لها من نظرة متعجرفة تحملها في عينيك!',
-  'هاها، أتساءل إلى متى ستستمر هذه الثقة!',
+  'هاها، أتساءل إلى متى ستستمر هذه الثقة',
 ].map(line => Array.from(line));
 
 const fushiDialogueLines = [
-  'أنا لم آتِ لاستعراض قوتي.',
-  'لكنني لن أسمح لكِ بفعل ما يحلو لكِ.',
+  'أنا لم آتِ لاستعراض قوتي',
+  'لكنني لن أسمح لكِ بفعل ما يحلو لكِ',
 ].map(line => Array.from(line));
 
 // Restore the original fast character-by-character typewriter.
