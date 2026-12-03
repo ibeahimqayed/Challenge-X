@@ -1,6 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+const hamyVoiceUrl = new URL('../هاميتس.mp3', import.meta.url).href;
+const fushiVoiceUrl = new URL('../فوشي.mp3', import.meta.url).href;
 
 const questionValues = [100, 100, 100, 300, 300, 500];
 // Each anime has six independent question slots, including repeated values.
@@ -707,7 +709,60 @@ function TeamSection({ onContinue }) {
   const [active, setActive] = useState(null);
   const [hamyDialogue, setHamyDialogue] = useState(false);
   const [fushiReply, setFushiReply] = useState(false);
-  useEffect(() => { if (!hamyDialogue) setFushiReply(false); }, [hamyDialogue]);
+  const [hamyTextDone, setHamyTextDone] = useState(false);
+  const [hamyAudioDone, setHamyAudioDone] = useState(false);
+  const hamyAudioRef = useRef(null);
+  const fushiAudioRef = useRef(null);
+  const dialogueSession = useRef(0);
+  function stopDialogueAudio() {
+    for (const audio of [hamyAudioRef.current, fushiAudioRef.current]) {
+      if (!audio) continue;
+      audio.pause();
+      try { audio.currentTime = 0; } catch {}
+    }
+  }
+  function closeDialogue() {
+    dialogueSession.current += 1;
+    stopDialogueAudio();
+    setHamyDialogue(false);
+    setFushiReply(false);
+    setHamyTextDone(false);
+    setHamyAudioDone(false);
+  }
+  function toggleDialogue() {
+    if (hamyDialogue) { closeDialogue(); return; }
+    stopDialogueAudio();
+    const session = ++dialogueSession.current;
+    setFushiReply(false);
+    setHamyTextDone(false);
+    setHamyAudioDone(false);
+    setHamyDialogue(true);
+    const audio = hamyAudioRef.current;
+    if (!audio) { setHamyAudioDone(true); return; }
+    // Begin playback inside the opening click to satisfy browser autoplay rules.
+    audio.play().catch(() => {
+      if (dialogueSession.current === session) setHamyAudioDone(true);
+    });
+  }
+  useEffect(() => {
+    if (!hamyDialogue || !hamyTextDone || !hamyAudioDone || fushiReply) return;
+    const timer = window.setTimeout(() => {
+      setFushiReply(true);
+      fushiAudioRef.current?.play().catch(() => {});
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [hamyDialogue, hamyTextDone, hamyAudioDone, fushiReply]);
+  useEffect(() => {
+    const audioElements = [hamyAudioRef.current, fushiAudioRef.current];
+    return () => {
+      dialogueSession.current += 1;
+      for (const audio of audioElements) {
+        if (!audio) continue;
+        audio.pause();
+        try { audio.currentTime = 0; } catch {}
+      }
+    };
+  }, []);
   const { names, scores, used, swapped } = data;
   const displayNames = teams.map((team, index) => names[index].trim() || defaultTeamName(index, swapped));
   const total = teamCategories.reduce((sum, category) => sum + teamValuesFor(category).length, 0);
@@ -716,7 +771,7 @@ function TeamSection({ onContinue }) {
   function openQuestion(category, index) {
     const key = category + ':' + index;
     if (active || used[key] || teamValuesFor(category)[index] === undefined) return;
-    setHamyDialogue(false);
+    closeDialogue();
     setActive({ image: category, name: category, index, points: teamValuesFor(category)[index],
       color: '#fff', alternateMode: false, teamEntry: teamQuestionBank[category]?.[index], teamKey: key });
   }
@@ -735,11 +790,12 @@ function TeamSection({ onContinue }) {
     if (!window.confirm('هل تريد استعادة البيانات الافتراضية؟ سيتم تصفير النقاط وإتاحة جميع الأسئلة من جديد.')) return;
     const defaults = { names: teams.map(team => team.name), scores: ['0', '0'], used: {}, swapped: false };
     setActive(null);
-    setHamyDialogue(false);
+    closeDialogue();
     setData(defaults);
     saveTeamData(defaults);
   }
   function continueToIndividual() {
+    closeDialogue();
     const finalData = { ...data, names: displayNames, scores: scores.map(score => String(Number.isFinite(Number(score)) ? Number(score) : 0)) };
     saveTeamData(finalData);
     onContinue(finalData);
@@ -749,14 +805,17 @@ function TeamSection({ onContinue }) {
       <main className="team-section" dir="rtl" aria-hidden={active ? true : undefined}
         onClick={event => {
           if (active || event.target.closest('button, input, label, a, [data-hamy-dialogue]')) return;
-          setHamyDialogue(value => !value);
+          toggleDialogue();
         }}
-        onKeyDown={event => { if (event.key === 'Escape' && hamyDialogue) setHamyDialogue(false); }}>
+        onKeyDown={event => { if (event.key === 'Escape' && hamyDialogue) closeDialogue(); }}>
+        <audio ref={hamyAudioRef} src={hamyVoiceUrl} preload="auto" hidden
+          onEnded={() => setHamyAudioDone(true)} onError={() => setHamyAudioDone(true)} />
+        <audio ref={fushiAudioRef} src={fushiVoiceUrl} preload="auto" hidden />
         <button type="button" aria-label="إظهار حوار هاميتس ميسيتا" aria-expanded={hamyDialogue}
-          onClick={() => setHamyDialogue(value => !value)}
+          onClick={toggleDialogue}
           style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', border: 0 }}>حوار هاميتس ميسيتا</button>
         {hamyDialogue && !active && (
-          <button type="button" aria-label="إغلاق المحادثة" data-hamy-dialogue="true" onClick={() => setHamyDialogue(false)}
+          <button type="button" aria-label="إغلاق المحادثة" data-hamy-dialogue="true" onClick={closeDialogue}
             style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', zIndex: 14, background: 'rgba(0, 0, 0, 0.7)', border: 0, padding: 0, cursor: 'default' }} />
         )}
         {hamyDialogue && !active && (
@@ -773,7 +832,7 @@ function TeamSection({ onContinue }) {
                 <span>هاميتس ميسيتا</span>
               </div>
               <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
-                <HamyTypewriter onComplete={setFushiReply} />
+                <HamyTypewriter onComplete={setHamyTextDone} />
               </div>
             </div>
           </aside>
