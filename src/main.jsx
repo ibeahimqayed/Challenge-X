@@ -609,9 +609,12 @@ function teamValuesFor(category) {
   return category === 'الظل' || category === 'المختلف' ? teamQuestionValues.slice(0, 4) : teamQuestionValues;
 }
 const teams = [
-  { id: 'team-1', name: 'الفريق 1', members: ['مهند', 'حسين'], color: '#639BA5' },
-  { id: 'team-2', name: 'الفريق 2', members: ['علي', 'يحيى'], color: '#AA6668' },
+  { id: 'team-1', name: 'حسين&مهند', members: ['مهند', 'حسين'], color: '#639BA5' },
+  { id: 'team-2', name: 'علي&يحيى', members: ['علي', 'يحيى'], color: '#AA6668' },
 ];
+function defaultTeamName(index, swapped = false) {
+  return teams[swapped ? 1 - index : index].name;
+}
 function membersForTeam(index, swapped = false) {
   return teams[swapped ? 1 - index : index].members;
 }
@@ -632,7 +635,11 @@ function readTeamData() {
     if (!stored || typeof stored !== 'object') return defaults;
     return {
       swapped: stored.swapped === true,
-      names: teams.map((team, index) => typeof stored.names?.[index] === 'string' ? stored.names[index] : team.name),
+      names: teams.map((team, index) => {
+        const name = stored.names?.[index];
+        return typeof name === 'string' && name.trim() && name !== 'الفريق ' + (index + 1)
+          ? name : defaultTeamName(index, stored.swapped === true);
+      }),
       scores: teams.map((_, index) => Number.isFinite(Number(stored.scores?.[index])) ? String(stored.scores[index]) : '0'),
       used: Object.fromEntries(teamCategories.flatMap(category => teamValuesFor(category).map((_, index) => category + ':' + index))
         .filter(key => stored.used?.[key] === 'answered' || stored.used?.[key] === 'unanswered')
@@ -655,7 +662,7 @@ function TeamSection({ onContinue }) {
   const [data, setData] = useState(readTeamData);
   const [active, setActive] = useState(null);
   const { names, scores, used, swapped } = data;
-  const displayNames = teams.map((team, index) => names[index].trim() || team.name);
+  const displayNames = teams.map((team, index) => names[index].trim() || defaultTeamName(index, swapped));
   const total = teamCategories.reduce((sum, category) => sum + teamValuesFor(category).length, 0);
   const completed = Object.keys(used).length;
   useEffect(() => { saveTeamData(data); }, [data]);
@@ -694,18 +701,25 @@ function TeamSection({ onContinue }) {
         <header className="team-section-header">
           <div className="team-scoreboard" style={{ position: 'relative' }}>
             <input type="checkbox" className="team-swap-checkbox" aria-label="عكس توزيع الفريقين" title="عكس توزيع الفريقين" checked={swapped === true} disabled={!!active}
-              onChange={event => { const checked = event.target.checked; setData(previous => ({ ...previous, swapped: checked })); }}
+              onChange={event => {
+                const checked = event.target.checked;
+                setData(previous => ({ ...previous, swapped: checked,
+                  names: previous.names.map((name, index) =>
+                    !name.trim() || name === defaultTeamName(index, previous.swapped)
+                      ? defaultTeamName(index, checked) : name)
+                }));
+              }}
               style={{ position: 'absolute', left: '50%', top: '22%', transform: 'translate(-50%, -50%)', width: '20px', height: '20px', margin: 0, accentColor: '#B39A63', cursor: 'pointer', zIndex: 2 }} />
             <button type="button" onClick={resetTeamData} disabled={!!active} className="team-reset-button" style={{ position: 'absolute', left: '50%', top: '65%', transform: 'translate(-50%, -50%)', zIndex: 2, whiteSpace: 'nowrap', background: 'rgba(0,0,0,.55)', border: '1px solid #B39A63', borderRadius: '5px', padding: '4px 10px', color: '#fff', font: '400 16px Lalezar, sans-serif', cursor: 'pointer' }}>استعادة البيانات</button>
             {teams.map((team, index) => (
               <section className="team-score-card" key={team.id} style={{ '--team-color': team.color }}>
                 <input type="text" className="team-name-input" aria-label={'اسم ' + team.name}
-                  placeholder={team.name} value={names[index]} maxLength={40}
+                  placeholder={defaultTeamName(index, swapped)} value={names[index]} maxLength={40}
                   onChange={event => {
                     const value = event.target.value;
                     setData(previous => ({ ...previous, names: previous.names.map((name, i) => i === index ? value : name) }));
                   }}
-                  onBlur={() => setData(previous => ({ ...previous, names: previous.names.map((name, i) => i === index ? name.trim() || team.name : name) }))} />
+                  onBlur={() => setData(previous => ({ ...previous, names: previous.names.map((name, i) => i === index ? name.trim() || defaultTeamName(index, previous.swapped) : name) }))} />
                 <input type="text" inputMode="numeric" lang="en-US" dir="ltr" className="team-score-input" aria-label={'نقاط ' + displayNames[index]}
                   value={scores[index]} onChange={event => {
                     const value = event.target.value.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) - (digit.charCodeAt(0) >= 0x06F0 ? 0x06F0 : 0x0660)));
