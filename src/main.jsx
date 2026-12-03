@@ -891,17 +891,10 @@ function TeamSection({ onContinue }) {
   return (
     <>
       <main className="team-section" dir="rtl" aria-hidden={active ? true : undefined}
-        onClick={event => {
-          if (active || event.target.closest('button, input, label, a, [data-hamy-dialogue]')) return;
-          toggleDialogue();
-        }}
         onKeyDown={event => { if (event.key === 'Escape' && hamyDialogue) closeDialogue(); }}>
         <audio ref={hamyAudioRef} src={hamyVoiceUrl} preload="auto" hidden
           onEnded={() => setHamyAudioDone(true)} onError={() => { setHamyVoiceFailed(true); setHamyAudioDone(true); }} />
         <audio ref={fushiAudioRef} src={fushiVoiceUrl} preload="auto" hidden onError={() => setFushiVoiceFailed(true)} />
-        <button type="button" aria-label="إظهار حوار هاميتس ميسيتا" aria-expanded={hamyDialogue}
-          onClick={toggleDialogue}
-          style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', border: 0 }}>حوار هاميتس ميسيتا</button>
         {hamyDialogue && !active && (
           <button type="button" aria-label="إغلاق المحادثة" data-hamy-dialogue="true" onClick={closeDialogue}
             style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', zIndex: 14, background: 'rgba(0, 0, 0, 0.7)', border: 0, padding: 0, cursor: 'default' }} />
@@ -953,6 +946,10 @@ function TeamSection({ onContinue }) {
               }}
               style={{ position: 'absolute', left: '50%', top: '22%', transform: 'translate(-50%, -50%)', width: '20px', height: '20px', margin: 0, accentColor: '#B39A63', cursor: 'pointer', zIndex: 2 }} />
             <button type="button" onClick={resetTeamData} disabled={!!active} className="team-reset-button" style={{ position: 'absolute', left: '50%', top: '65%', transform: 'translate(-50%, -50%)', zIndex: 2, whiteSpace: 'nowrap', background: 'rgba(0,0,0,.55)', border: '1px solid #B39A63', borderRadius: '5px', padding: '4px 10px', color: '#fff', font: '400 16px Lalezar, sans-serif', cursor: 'pointer' }}>استعادة البيانات</button>
+            <button type="button" aria-label="تشغيل محادثة هاميتس وفوشي" aria-expanded={hamyDialogue} disabled={!!active || hamyDialogue}
+              onClick={toggleDialogue}
+              style={{ position: 'absolute', left: '50%', top: 'calc(65% + 20px)', transform: 'translateX(-50%)', width: '110px', height: '28px', zIndex: 3, opacity: 0, background: 'transparent', border: 0, padding: 0, cursor: 'default' }} />
+
             {teams.map((team, index) => (
               <section className="team-score-card" key={team.id} style={{ '--team-color': team.color }}>
                 <input type="text" className="team-name-input" aria-label={'اسم ' + team.name}
