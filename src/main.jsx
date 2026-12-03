@@ -768,13 +768,13 @@ function TeamSection({ onContinue }) {
                 onError={event => { event.currentTarget.style.display = 'none'; }}
                 style={{ position: 'absolute', inset: 4, width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center' }} />
             </div>
-            <div style={{ flex: '1 1 0', minWidth: 0, position: 'relative', border: '2px solid #B39A63', borderRadius: 6, background: '#F0EBDF', color: '#181B20', boxShadow: '0 0 0 3px #222831, 0 5px 20px rgba(0,0,0,.4)', fontFamily: 'Lalezar, sans-serif' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: '#18212C', borderBottom: '2px solid #B39A63', color: '#D8C18B', padding: '7px 20px', borderRadius: '3px 3px 0 0', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.3 }}>
+            <div style={{ flex: '1 1 0', minWidth: 0, position: 'relative', border: '2px solid #B39A63', borderRadius: 'clamp(28px, 3.5vw, 56px)', overflow: 'hidden', background: '#F0EBDF', color: '#181B20', boxShadow: '0 0 0 3px #222831, 0 5px 20px rgba(0,0,0,.4)', fontFamily: 'Lalezar, sans-serif' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: '#18212C', borderBottom: '2px solid #B39A63', color: '#D8C18B', padding: '10px clamp(24px, 3vw, 48px)', borderRadius: 0, fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.3 }}>
                 <span>هاميتس ميسيتا</span>
                 <button type="button" aria-label="إغلاق الحوار" onClick={() => setHamyDialogue(false)}
                   style={{ flex: '0 0 28px', width: 28, height: 28, border: 'none', background: 'transparent', color: '#D8C18B', font: '24px Arial, sans-serif', cursor: 'pointer', padding: 0 }}>×</button>
               </div>
-              <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
+              <div style={{ padding: 'clamp(12px, 1.5vw, 24px) clamp(24px, 3vw, 48px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
                 <HamyTypewriter onComplete={setFushiReply} />
               </div>
             </div>
@@ -789,11 +789,11 @@ function TeamSection({ onContinue }) {
                 onError={event => { event.currentTarget.style.display = 'none'; }}
                 style={{ position: 'absolute', inset: 4, width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center' }} />
             </div>
-            <div dir="rtl" style={{ flex: '1 1 0', minWidth: 0, position: 'relative', border: '2px solid #B39A63', borderRadius: 6, background: '#F0EBDF', color: '#181B20', boxShadow: '0 0 0 3px #222831, 0 5px 20px rgba(0,0,0,.4)', fontFamily: 'Lalezar, sans-serif' }}>
-              <div style={{ background: '#18212C', borderBottom: '2px solid #B39A63', color: '#D8C18B', padding: '7px 20px', borderRadius: '3px 3px 0 0', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.3 }}>
+            <div dir="rtl" style={{ flex: '1 1 0', minWidth: 0, position: 'relative', border: '2px solid #B39A63', borderRadius: 'clamp(28px, 3.5vw, 56px)', overflow: 'hidden', background: '#F0EBDF', color: '#181B20', boxShadow: '0 0 0 3px #222831, 0 5px 20px rgba(0,0,0,.4)', fontFamily: 'Lalezar, sans-serif' }}>
+              <div style={{ background: '#18212C', borderBottom: '2px solid #B39A63', color: '#D8C18B', padding: '10px clamp(24px, 3vw, 48px)', borderRadius: 0, fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.3 }}>
                 <span>فوشي</span>
               </div>
-              <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
+              <div style={{ padding: 'clamp(12px, 1.5vw, 24px) clamp(24px, 3vw, 48px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
                 <HamyTypewriter lines={fushiDialogueLines} />
               </div>
             </div>
