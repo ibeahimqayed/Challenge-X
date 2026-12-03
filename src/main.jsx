@@ -475,7 +475,7 @@ function BoardScoreTransfer({ result, ready, boardRef, onDone }) {
           ? <div key={team.id} className="board-transfer-total" style={{ left: origin, color: '#FFFFFF' }}>
               <span className="board-transfer-number" lang="en-US" dir="ltr">{total}</span>
             </div>
-          : team.members.map((member, memberIndex) => {
+          : membersForTeam(index, result.swapped).map((member, memberIndex) => {
               const target = targets[member];
               return <span key={member} className={'board-transfer-share' + (arrived ? ' board-transfer-share--arrived' : '')}
                 lang="en-US" dir="ltr" style={{
@@ -612,11 +612,14 @@ const teams = [
   { id: 'team-1', name: 'الفريق 1', members: ['مهند', 'حسين'], color: '#639BA5' },
   { id: 'team-2', name: 'الفريق 2', members: ['علي', 'يحيى'], color: '#AA6668' },
 ];
+function membersForTeam(index, swapped = false) {
+  return teams[swapped ? 1 - index : index].members;
+}
 const teamQuestionBank = {};
 const TEAM_STORAGE_KEY = 'challenge-x:team-section:v1';
 
 function readTeamData() {
-  const defaults = { names: teams.map(team => team.name), scores: ['0', '0'], used: {} };
+  const defaults = { names: teams.map(team => team.name), scores: ['0', '0'], used: {}, swapped: false };
   try {
     const stored = JSON.parse(localStorage.getItem(TEAM_STORAGE_KEY) || 'null');
     if (stored?.used) {
@@ -628,6 +631,7 @@ function readTeamData() {
     }
     if (!stored || typeof stored !== 'object') return defaults;
     return {
+      swapped: stored.swapped === true,
       names: teams.map((team, index) => typeof stored.names?.[index] === 'string' ? stored.names[index] : team.name),
       scores: teams.map((_, index) => Number.isFinite(Number(stored.scores?.[index])) ? String(stored.scores[index]) : '0'),
       used: Object.fromEntries(teamCategories.flatMap(category => teamValuesFor(category).map((_, index) => category + ':' + index))
@@ -639,9 +643,9 @@ function readTeamData() {
 function saveTeamData(data) {
   try { localStorage.setItem(TEAM_STORAGE_KEY, JSON.stringify(data)); } catch { /* Keep in-memory data when storage is unavailable. */ }
 }
-function splitTeamScores(scores) {
+function splitTeamScores(scores, swapped = false) {
   return cards.map(card => {
-    const teamIndex = teams.findIndex(team => team.members.includes(card.name));
+    const teamIndex = teams.findIndex((_, index) => membersForTeam(index, swapped).includes(card.name));
     const points = Number(scores[teamIndex]);
     return String(teamIndex < 0 || !Number.isFinite(points) ? 0 : points / 2);
   });
@@ -650,7 +654,7 @@ function splitTeamScores(scores) {
 function TeamSection({ onContinue }) {
   const [data, setData] = useState(readTeamData);
   const [active, setActive] = useState(null);
-  const { names, scores, used } = data;
+  const { names, scores, used, swapped } = data;
   const displayNames = teams.map((team, index) => names[index].trim() || team.name);
   const total = teamCategories.reduce((sum, category) => sum + teamValuesFor(category).length, 0);
   const completed = Object.keys(used).length;
@@ -674,7 +678,7 @@ function TeamSection({ onContinue }) {
   }
   function resetTeamData() {
     if (!window.confirm('هل تريد استعادة البيانات الافتراضية؟ سيتم تصفير النقاط وإتاحة جميع الأسئلة من جديد.')) return;
-    const defaults = { names: teams.map(team => team.name), scores: ['0', '0'], used: {} };
+    const defaults = { names: teams.map(team => team.name), scores: ['0', '0'], used: {}, swapped: false };
     setActive(null);
     setData(defaults);
     saveTeamData(defaults);
@@ -689,6 +693,9 @@ function TeamSection({ onContinue }) {
       <main className="team-section" dir="rtl" aria-hidden={active ? true : undefined}>
         <header className="team-section-header">
           <div className="team-scoreboard" style={{ position: 'relative' }}>
+            <input type="checkbox" className="team-swap-checkbox" aria-label="عكس توزيع الفريقين" title="عكس توزيع الفريقين" checked={swapped === true} disabled={!!active}
+              onChange={event => { const checked = event.target.checked; setData(previous => ({ ...previous, swapped: checked })); }}
+              style={{ position: 'absolute', left: '50%', top: '22%', transform: 'translate(-50%, -50%)', width: '20px', height: '20px', margin: 0, accentColor: '#B39A63', cursor: 'pointer', zIndex: 2 }} />
             <button type="button" onClick={resetTeamData} disabled={!!active} className="team-reset-button" style={{ position: 'absolute', left: '50%', top: '65%', transform: 'translate(-50%, -50%)', zIndex: 2, whiteSpace: 'nowrap', background: 'rgba(0,0,0,.55)', border: '1px solid #B39A63', borderRadius: '5px', padding: '4px 10px', color: '#fff', font: '400 16px Lalezar, sans-serif', cursor: 'pointer' }}>استعادة البيانات</button>
             {teams.map((team, index) => (
               <section className="team-score-card" key={team.id} style={{ '--team-color': team.color }}>
@@ -745,7 +752,7 @@ function App() {
   const [teamResult, setTeamResult] = useState(null);
   return teamResult === null
     ? <TeamSection onContinue={setTeamResult} />
-    : <IndividualSection initialScores={splitTeamScores(teamResult.scores)} teamResult={teamResult} />;
+    : <IndividualSection initialScores={splitTeamScores(teamResult.scores, teamResult.swapped)} teamResult={teamResult} />;
 }
 
 createRoot(document.getElementById('root')).render(<App />);
