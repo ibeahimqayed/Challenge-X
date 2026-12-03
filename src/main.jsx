@@ -746,7 +746,7 @@ function TeamSection({ onContinue }) {
           style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', border: 0 }}>حوار هاميتس ميسيتا</button>
         {hamyDialogue && !active && (
           <aside data-hamy-dialogue="true" role="region" aria-label="حوار هاميتس ميسيتا"
-            style={{ position: 'fixed', zIndex: 15, bottom: '8%', left: '50%', transform: 'translateX(-50%)', width: 'min(960px, 92vw)', display: 'flex', alignItems: 'center', gap: 'clamp(8px, 1.5vw, 24px)', direction: 'rtl', pointerEvents: 'auto' }}>
+            style={{ position: 'fixed', zIndex: 15, top: '34%', left: '50%', transform: 'translate(-50%, -50%)', width: 'min(960px, 92vw)', display: 'flex', alignItems: 'center', gap: 'clamp(8px, 1.5vw, 24px)', direction: 'rtl', pointerEvents: 'auto' }}>
             <div style={{ flex: '0 0 auto', position: 'relative', width: 'clamp(76px, 10vw, 156px)', aspectRatio: '1', borderRadius: '50%', border: '3px solid #B39A63', padding: 4, background: '#17212C', boxShadow: '0 0 0 2px #10141A', overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
               <span aria-hidden="true" style={{ color: '#B39A63', fontSize: 32 }}>هـ</span>
               <img src="/images/Hamitsu.png" alt="هاميتس ميسيتا"
