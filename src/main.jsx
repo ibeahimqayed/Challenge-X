@@ -925,7 +925,7 @@ function TeamSection({ onContinue }) {
               <span aria-hidden="true" style={{ color: '#B39A63', fontSize: 32 }}>م</span>
               <img src={'/images/' + encodeURIComponent('موري.png')} alt="موري"
                 onError={event => { event.currentTarget.style.display = 'none'; }}
-                style={{ position: 'absolute', inset: 4, width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center' }} />
+                style={{ position: 'absolute', inset: 4, width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center', transform: 'scale(1.12)' }} />
             </div>
             <div dir="rtl" style={{ flex: '1 1 0', minWidth: 0, position: 'relative', border: '2px solid #B39A63', borderRadius: 6, overflow: 'hidden', background: '#F0EBDF', color: '#181B20', boxShadow: '0 0 0 3px #222831, 0 5px 20px rgba(0,0,0,.4)', fontFamily: 'Lalezar, sans-serif' }}>
               <div style={{ background: '#18212C', borderBottom: '2px solid #B39A63', color: '#D8C18B', padding: '7px 20px', borderRadius: '3px 3px 0 0', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.3 }}>
