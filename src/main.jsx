@@ -764,13 +764,8 @@ function TeamSection({ onContinue }) {
             style={{ position: 'fixed', zIndex: 15, top: '34%', left: '50%', transform: 'translate(-50%, -50%)', width: 'min(960px, 92vw)', display: 'flex', alignItems: 'center', gap: 'clamp(8px, 1.5vw, 24px)', direction: 'rtl', pointerEvents: 'auto' }}>
             <div style={{ flex: '0 0 auto', position: 'relative', width: 'clamp(76px, 10vw, 156px)', aspectRatio: '1', borderRadius: '50%', border: '3px solid #B39A63', padding: 4, background: '#17212C', boxShadow: '0 0 0 2px #10141A', overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
               <span aria-hidden="true" style={{ color: '#B39A63', fontSize: 32 }}>هـ</span>
-              <img src="/images/Hamitsu.png" alt="هاميتس ميسيتا"
-                onError={event => {
-                  const img = event.currentTarget;
-                  if (img.dataset.fallback === 'true') { img.style.display = 'none'; return; }
-                  img.dataset.fallback = 'true';
-                  img.src = 'https://image-cf.kddi-video.com/94c/94c784a592a3eb0f9e06f7d4437849a3/fit-background-transparent/1757566797/1080x608.png';
-                }}
+              <img src={'/images/' + encodeURIComponent('هاميتس.png')} alt="هاميتس ميسيتا"
+                onError={event => { event.currentTarget.style.display = 'none'; }}
                 style={{ position: 'absolute', inset: 4, width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center' }} />
             </div>
             <div style={{ flex: '1 1 0', minWidth: 0, position: 'relative', border: '2px solid #B39A63', borderRadius: 6, background: '#F0EBDF', color: '#181B20', boxShadow: '0 0 0 3px #222831, 0 5px 20px rgba(0,0,0,.4)', fontFamily: 'Lalezar, sans-serif' }}>
@@ -786,21 +781,17 @@ function TeamSection({ onContinue }) {
           </aside>
         )}
         {hamyDialogue && !active && fushiReply && (
-          <aside data-hamy-dialogue="true" role="region" aria-label="رد فوتشي"
+          <aside data-hamy-dialogue="true" role="region" aria-label="رد فوشي"
             style={{ position: 'fixed', zIndex: 15, top: '65%', left: '50%', transform: 'translate(-50%, -50%)', width: 'min(960px, 92vw)', display: 'flex', alignItems: 'center', gap: 'clamp(8px, 1.5vw, 24px)', direction: 'rtl', pointerEvents: 'auto' }}>
             <div style={{ flex: '0 0 auto', position: 'relative', width: 'clamp(76px, 10vw, 156px)', aspectRatio: '1', borderRadius: '50%', border: '3px solid #B39A63', padding: 4, background: '#17212C', boxShadow: '0 0 0 2px #10141A', overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
               <span aria-hidden="true" style={{ color: '#B39A63', fontSize: 32 }}>ف</span>
-              <img src="https://www.anime-fumetsunoanatae.com/1st/assets/images/characters/chr-listItem_01.png" alt="فوتشي" onError={event => {
-                  const img = event.currentTarget;
-                  if (img.dataset.fallback === 'true') { img.style.display = 'none'; return; }
-                  img.dataset.fallback = 'true';
-                  img.src = '/images/Fushi.png';
-                }}
+              <img src={'/images/' + encodeURIComponent('فوشي.png')} alt="فوشي"
+                onError={event => { event.currentTarget.style.display = 'none'; }}
                 style={{ position: 'absolute', inset: 4, width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center' }} />
             </div>
             <div dir="rtl" style={{ flex: '1 1 0', minWidth: 0, position: 'relative', border: '2px solid #B39A63', borderRadius: 6, background: '#F0EBDF', color: '#181B20', boxShadow: '0 0 0 3px #222831, 0 5px 20px rgba(0,0,0,.4)', fontFamily: 'Lalezar, sans-serif' }}>
               <div style={{ background: '#18212C', borderBottom: '2px solid #B39A63', color: '#D8C18B', padding: '7px 20px', borderRadius: '3px 3px 0 0', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.3 }}>
-                <span>فوتشي</span>
+                <span>فوشي</span>
               </div>
               <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
                 <HamyTypewriter lines={fushiDialogueLines} />
