@@ -661,6 +661,7 @@ function splitTeamScores(scores, swapped = false) {
 function TeamSection({ onContinue }) {
   const [data, setData] = useState(readTeamData);
   const [active, setActive] = useState(null);
+  const [hamyDialogue, setHamyDialogue] = useState(false);
   const { names, scores, used, swapped } = data;
   const displayNames = teams.map((team, index) => names[index].trim() || defaultTeamName(index, swapped));
   const total = teamCategories.reduce((sum, category) => sum + teamValuesFor(category).length, 0);
@@ -669,6 +670,7 @@ function TeamSection({ onContinue }) {
   function openQuestion(category, index) {
     const key = category + ':' + index;
     if (active || used[key] || teamValuesFor(category)[index] === undefined) return;
+    setHamyDialogue(false);
     setActive({ image: category, name: category, index, points: teamValuesFor(category)[index],
       color: '#fff', alternateMode: false, teamEntry: teamQuestionBank[category]?.[index], teamKey: key });
   }
@@ -687,6 +689,7 @@ function TeamSection({ onContinue }) {
     if (!window.confirm('هل تريد استعادة البيانات الافتراضية؟ سيتم تصفير النقاط وإتاحة جميع الأسئلة من جديد.')) return;
     const defaults = { names: teams.map(team => team.name), scores: ['0', '0'], used: {}, swapped: false };
     setActive(null);
+    setHamyDialogue(false);
     setData(defaults);
     saveTeamData(defaults);
   }
@@ -697,7 +700,24 @@ function TeamSection({ onContinue }) {
   }
   return (
     <>
-      <main className="team-section" dir="rtl" aria-hidden={active ? true : undefined}>
+      <main className="team-section" dir="rtl" aria-hidden={active ? true : undefined}
+        onClick={event => {
+          if (active || event.target.closest('button, input, label, a, [data-hamy-dialogue]')) return;
+          setHamyDialogue(value => !value);
+        }}
+        onKeyDown={event => { if (event.key === 'Escape' && hamyDialogue) setHamyDialogue(false); }}>
+        <button type="button" aria-label="إظهار حوار هاميتس ميسيتا" aria-expanded={hamyDialogue}
+          onClick={() => setHamyDialogue(value => !value)}
+          style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', border: 0 }}>حوار هاميتس ميسيتا</button>
+        {hamyDialogue && !active && (
+          <aside data-hamy-dialogue="true" role="region" aria-label="حوار هاميتس ميسيتا"
+            style={{ position: 'fixed', zIndex: 15, bottom: '12%', left: '50%', transform: 'translateX(-50%)', width: 'min(740px, 90vw)', padding: '18px 46px 18px 24px', background: 'rgba(9, 17, 27, .95)', border: '1px solid #B39A63', borderRadius: '8px', color: '#fff', font: "400 clamp(20px, 2vw, 34px)/1.55 Lalezar, sans-serif", textAlign: 'right', boxShadow: '0 6px 22px rgba(0,0,0,.35)' }}>
+            <button type="button" aria-label="إغلاق الحوار" onClick={() => setHamyDialogue(false)}
+              style={{ position: 'absolute', top: 8, right: 8, width: 30, height: 30, background: 'transparent', border: 'none', color: '#B39A63', fontSize: 25, cursor: 'pointer' }}>×</button>
+            <p>يا فتى، يا لها من نظرة متعجرفة تحملها في عينيك!</p>
+            <p style={{ marginTop: 10 }}>هاها، أتساءل إلى متى ستستمر هذه الثقة!</p>
+          </aside>
+        )}
         <header className="team-section-header">
           <div className="team-scoreboard" style={{ position: 'relative' }}>
             <input type="checkbox" className="team-swap-checkbox" aria-label="عكس توزيع الفريقين" title="عكس توزيع الفريقين" checked={swapped === true} disabled={!!active}
