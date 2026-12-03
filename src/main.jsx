@@ -671,32 +671,66 @@ const fushiDialogueLines = [
   'لكنني لن أسمح لكِ بفعل ما يحلو لكِ.',
 ].map(line => Array.from(line));
 
-function HamyTypewriter({ lines = hamyDialogueLines, onComplete }) {
-  const firstLength = lines[0].length;
-  const pauseSteps = 8;
-  const totalSteps = firstLength + pauseSteps + lines[1].length;
-  const [step, setStep] = useState(0);
+// Reveal whole words on the audio playback clock. Weighted timings are approximate
+// until exact word timestamps are available for each recording.
+function HamyTypewriter({ lines = hamyDialogueLines, audioRef, audioFailed = false, onComplete }) {
+  const timeline = React.useMemo(() => {
+    let units = 0;
+    const cues = [];
+    const fullLines = lines.map(line => line.join(''));
+    fullLines.forEach((line, lineIndex) => {
+      const words = line.split(/\s+/).filter(Boolean);
+      words.forEach((word, wordIndex) => {
+        cues.push({ lineIndex, wordIndex, start: units });
+        const letters = Array.from(word.normalize('NFD').replace(/[\u064B-\u065F\u0670\u0640\p{P}]/gu, '')).length;
+        units += Math.max(2.4, letters) + 1;
+        if (/[,،؛:]$/.test(word)) units += 2.5;
+        if (/[.!؟!]$/.test(word)) units += 3;
+      });
+      if (lineIndex < fullLines.length - 1) units += 5;
+    });
+    return { cues, units: Math.max(1, units), fullLines };
+  }, [lines]);
+  const [visibleCount, setVisibleCount] = useState(0);
+  const completed = useRef(false);
   useEffect(() => {
-    let current = 0;
-    let replyTimer;
-    const timer = window.setInterval(() => {
-      current += 1;
-      setStep(current);
-      if (current >= totalSteps) {
-        window.clearInterval(timer);
-        if (onComplete) replyTimer = window.setTimeout(() => onComplete(true), 600);
+    let frame;
+    let disposed = false;
+    const fallbackStart = performance.now();
+    const audio = audioRef?.current;
+    const fallbackDuration = timeline.units * 85;
+    function tick() {
+      if (disposed) return;
+      const useFallback = audioFailed || !audio || !!audio.error;
+      const duration = audio?.duration;
+      const hasDuration = Number.isFinite(duration) && duration > 0;
+      const elapsed = useFallback ? (performance.now() - fallbackStart) / 1000 : (audio?.currentTime || 0);
+      const length = useFallback ? fallbackDuration / 1000 : duration;
+      const finished = useFallback ? elapsed >= length : !!audio?.ended;
+      const fraction = finished ? 1 : (useFallback || hasDuration) ? Math.max(0, Math.min(1, elapsed / length)) : 0;
+      const count = finished ? timeline.cues.length
+        : elapsed > 0 ? timeline.cues.filter(cue => cue.start / timeline.units <= fraction).length : 0;
+      setVisibleCount(count);
+      if (finished) {
+        if (!completed.current) {
+          completed.current = true;
+          onComplete?.(true);
+        }
+        return;
       }
-    }, 45);
-    return () => { window.clearInterval(timer); window.clearTimeout(replyTimer); };
-  }, [totalSteps, onComplete]);
+      frame = window.requestAnimationFrame(tick);
+    }
+    tick();
+    return () => { disposed = true; window.cancelAnimationFrame(frame); };
+  }, [timeline, audioRef, audioFailed, onComplete]);
   return (
-    <div aria-label={lines.map(line => line.join('')).join(' ')}>
-      {lines.map((line, index) => {
-        const length = Math.max(0, Math.min(line.length, index === 0 ? step : step - firstLength - pauseSteps));
+    <div aria-label={timeline.fullLines.join(' ')}>
+      {timeline.fullLines.map((line, index) => {
+        const count = timeline.cues.slice(0, visibleCount).filter(cue => cue.lineIndex === index).length;
         return (
           <p key={index} aria-hidden="true" style={{ display: 'grid', marginTop: index === 0 ? 0 : 8 }}>
-            <span style={{ gridArea: '1 / 1', visibility: 'hidden' }}>{line.join('')}</span>
-            <span style={{ gridArea: '1 / 1', alignSelf: 'start' }}>{line.slice(0, length).join('')}</span>
+            <span style={{ gridArea: '1 / 1', visibility: 'hidden' }}>{line}</span>
+            <span style={{ gridArea: '1 / 1', alignSelf: 'start' }}>{line.split(/\s+/).slice(0, count).join(' ')}</span>
           </p>
         );
       })}
@@ -711,6 +745,8 @@ function TeamSection({ onContinue }) {
   const [fushiReply, setFushiReply] = useState(false);
   const [hamyTextDone, setHamyTextDone] = useState(false);
   const [hamyAudioDone, setHamyAudioDone] = useState(false);
+  const [hamyVoiceFailed, setHamyVoiceFailed] = useState(false);
+  const [fushiVoiceFailed, setFushiVoiceFailed] = useState(false);
   const hamyAudioRef = useRef(null);
   const fushiAudioRef = useRef(null);
   const dialogueSession = useRef(0);
@@ -728,6 +764,8 @@ function TeamSection({ onContinue }) {
     setFushiReply(false);
     setHamyTextDone(false);
     setHamyAudioDone(false);
+    setHamyVoiceFailed(false);
+    setFushiVoiceFailed(false);
   }
   function toggleDialogue() {
     if (hamyDialogue) { closeDialogue(); return; }
@@ -736,19 +774,24 @@ function TeamSection({ onContinue }) {
     setFushiReply(false);
     setHamyTextDone(false);
     setHamyAudioDone(false);
+    setHamyVoiceFailed(false);
+    setFushiVoiceFailed(false);
     setHamyDialogue(true);
     const audio = hamyAudioRef.current;
-    if (!audio) { setHamyAudioDone(true); return; }
+    if (!audio) { setHamyVoiceFailed(true); setHamyAudioDone(true); return; }
     // Begin playback inside the opening click to satisfy browser autoplay rules.
     audio.play().catch(() => {
-      if (dialogueSession.current === session) setHamyAudioDone(true);
+      if (dialogueSession.current === session) { setHamyVoiceFailed(true); setHamyAudioDone(true); }
     });
   }
   useEffect(() => {
     if (!hamyDialogue || !hamyTextDone || !hamyAudioDone || fushiReply) return;
     const timer = window.setTimeout(() => {
       setFushiReply(true);
-      fushiAudioRef.current?.play().catch(() => {});
+      const session = dialogueSession.current;
+      const reply = fushiAudioRef.current;
+      if (!reply) setFushiVoiceFailed(true);
+      else reply.play().catch(() => { if (dialogueSession.current === session) setFushiVoiceFailed(true); });
     }, 200);
     return () => window.clearTimeout(timer);
   }, [hamyDialogue, hamyTextDone, hamyAudioDone, fushiReply]);
@@ -809,8 +852,8 @@ function TeamSection({ onContinue }) {
         }}
         onKeyDown={event => { if (event.key === 'Escape' && hamyDialogue) closeDialogue(); }}>
         <audio ref={hamyAudioRef} src={hamyVoiceUrl} preload="auto" hidden
-          onEnded={() => setHamyAudioDone(true)} onError={() => setHamyAudioDone(true)} />
-        <audio ref={fushiAudioRef} src={fushiVoiceUrl} preload="auto" hidden />
+          onEnded={() => setHamyAudioDone(true)} onError={() => { setHamyVoiceFailed(true); setHamyAudioDone(true); }} />
+        <audio ref={fushiAudioRef} src={fushiVoiceUrl} preload="auto" hidden onError={() => setFushiVoiceFailed(true)} />
         <button type="button" aria-label="إظهار حوار هاميتس ميسيتا" aria-expanded={hamyDialogue}
           onClick={toggleDialogue}
           style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', border: 0 }}>حوار هاميتس ميسيتا</button>
@@ -832,7 +875,7 @@ function TeamSection({ onContinue }) {
                 <span>هاميتس ميسيتا</span>
               </div>
               <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
-                <HamyTypewriter onComplete={setHamyTextDone} />
+                <HamyTypewriter audioRef={hamyAudioRef} audioFailed={hamyVoiceFailed} onComplete={setHamyTextDone} />
               </div>
             </div>
           </aside>
@@ -851,7 +894,7 @@ function TeamSection({ onContinue }) {
                 <span>فوشي</span>
               </div>
               <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
-                <HamyTypewriter lines={fushiDialogueLines} />
+                <HamyTypewriter lines={fushiDialogueLines} audioRef={fushiAudioRef} audioFailed={fushiVoiceFailed} />
               </div>
             </div>
           </aside>
