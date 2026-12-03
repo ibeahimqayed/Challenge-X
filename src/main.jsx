@@ -426,7 +426,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
         {showAnswer ? (
           <>
             {teamNames ? teamNames.map((name, index) => (
-              <button key={index} className="answer-correct" type="button" onClick={() => onResolve(true, question, index)}>
+              <button key={index} className="answer-correct" type="button" style={{ color: teams[index].color, borderColor: teams[index].color }} onClick={() => onResolve(true, question, index)}>
                 {name} <bdi className="team-western-digits" lang="en-US" dir="ltr">+{question.points}</bdi>
               </button>
             )) : <button className="answer-correct" type="button" onClick={() => onResolve(true, question)}>إجابة صحيحة +{question.points}</button>}
