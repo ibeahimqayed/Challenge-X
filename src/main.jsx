@@ -658,6 +658,41 @@ function splitTeamScores(scores, swapped = false) {
   });
 }
 
+// Mount a fresh typewriter animation each time the dialogue opens.
+const hamyDialogueLines = [
+  'يا فتى، يا لها من نظرة متعجرفة تحملها في عينيك!',
+  'هاها، أتساءل إلى متى ستستمر هذه الثقة!',
+].map(line => Array.from(line));
+
+function HamyTypewriter() {
+  const firstLength = hamyDialogueLines[0].length;
+  const pauseSteps = 8;
+  const totalSteps = firstLength + pauseSteps + hamyDialogueLines[1].length;
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    let current = 0;
+    const timer = window.setInterval(() => {
+      current += 1;
+      setStep(current);
+      if (current >= totalSteps) window.clearInterval(timer);
+    }, 45);
+    return () => window.clearInterval(timer);
+  }, [totalSteps]);
+  return (
+    <div aria-label={hamyDialogueLines.map(line => line.join('')).join(' ')}>
+      {hamyDialogueLines.map((line, index) => {
+        const length = Math.max(0, Math.min(line.length, index === 0 ? step : step - firstLength - pauseSteps));
+        return (
+          <p key={index} aria-hidden="true" style={{ display: 'grid', marginTop: index === 0 ? 0 : 8 }}>
+            <span style={{ gridArea: '1 / 1', visibility: 'hidden' }}>{line.join('')}</span>
+            <span style={{ gridArea: '1 / 1', alignSelf: 'start' }}>{line.slice(0, length).join('')}</span>
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 function TeamSection({ onContinue }) {
   const [data, setData] = useState(readTeamData);
   const [active, setActive] = useState(null);
@@ -730,8 +765,7 @@ function TeamSection({ onContinue }) {
                   style={{ flex: '0 0 28px', width: 28, height: 28, border: 'none', background: 'transparent', color: '#D8C18B', font: '24px Arial, sans-serif', cursor: 'pointer', padding: 0 }}>×</button>
               </div>
               <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
-                <p>يا فتى، يا لها من نظرة متعجرفة تحملها في عينيك!</p>
-                <p style={{ marginTop: 8 }}>هاها، أتساءل إلى متى ستستمر هذه الثقة!</p>
+                <HamyTypewriter />
               </div>
             </div>
           </aside>
