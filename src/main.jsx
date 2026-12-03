@@ -672,34 +672,103 @@ const fushiDialogueLines = [
 ].map(line => Array.from(line));
 
 // Restore the original fast character-by-character typewriter.
-function HamyTypewriter({ lines = hamyDialogueLines, onComplete }) {
-  const firstLength = lines[0].length;
-  const pauseSteps = 8;
-  const totalSteps = firstLength + pauseSteps + lines[1].length;
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    let current = 0;
-    const timer = window.setInterval(() => {
-      current += 1;
-      setStep(current);
-      if (current >= totalSteps) {
-        window.clearInterval(timer);
-        onComplete?.(true);
+// Detect the sentence boundary from the recording's quiet gap, without playing it.
+const dialogueCueCache = new Map();
+function findDialogueSecondLineCue(url, expectedFraction) {
+  if (dialogueCueCache.has(url)) return dialogueCueCache.get(url);
+  const pending = (async () => {
+    const Decoder = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Decoder) return null;
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const context = new Decoder(1, 1, 22050);
+    const decoded = await context.decodeAudioData(await response.arrayBuffer());
+    const samples = decoded.getChannelData(0);
+    const frameSize = Math.max(1, Math.round(decoded.sampleRate * 0.02));
+    const levels = [];
+    for (let offset = 0; offset + frameSize <= samples.length; offset += frameSize) {
+      let power = 0;
+      for (let i = offset; i < offset + frameSize; i++) power += samples[i] * samples[i];
+      levels.push(Math.sqrt(power / frameSize));
+    }
+    const peak = Math.max(...levels);
+    if (!(peak > 0)) return null;
+    const threshold = Math.max(0.0015, peak * 0.045);
+    const candidates = [];
+    let quietStart = -1;
+    for (let i = 0; i < levels.length; i++) {
+      if (levels[i] < threshold) {
+        if (quietStart < 0) quietStart = i;
+      } else if (quietStart >= 0) {
+        const gap = (i - quietStart) * 0.02;
+        const onset = i * 0.02;
+        const fraction = onset / decoded.duration;
+        if (gap >= 0.14 && fraction >= Math.max(0.24, expectedFraction - 0.24) && fraction <= Math.min(0.82, expectedFraction + 0.24)) {
+          const score = Math.min(gap, 1.2) - Math.abs(fraction - expectedFraction) * 1.6;
+          candidates.push({ onset, score });
+        }
+        quietStart = -1;
       }
-    }, 45);
-    return () => window.clearInterval(timer);
-  }, [totalSteps, onComplete]);
+    }
+    candidates.sort((a, b) => b.score - a.score);
+    return candidates[0]?.onset ?? null;
+  })().catch(() => null);
+  dialogueCueCache.set(url, pending);
+  return pending;
+}
+
+function HamyTypewriter({ lines = hamyDialogueLines, audioRef, audioFailed = false, secondLineCue, onComplete }) {
+  const firstLength = lines[0].length;
+  const secondLength = lines[1].length;
+  const expectedFraction = (firstLength + 4) / (firstLength + secondLength + 8);
+  const [counts, setCounts] = useState([0, 0]);
+  const cueRef = useRef(secondLineCue);
+  useEffect(() => { cueRef.current = secondLineCue; }, [secondLineCue]);
+  useEffect(() => {
+    const startTime = performance.now();
+    const audio = audioRef?.current;
+    let frame;
+    let secondStart = null;
+    let lastFirst = 0;
+    let lastSecond = 0;
+    function tick() {
+      const fallback = audioFailed || !audio || !!audio.error;
+      const elapsed = fallback ? (performance.now() - startTime) / 1000 : audio.currentTime;
+      const duration = audio?.duration;
+      const validDuration = Number.isFinite(duration) && duration > 0;
+      const estimatedCue = validDuration ? duration * expectedFraction : Infinity;
+      const cue = fallback ? firstLength * 0.045 + 0.36
+        : cueRef.current ?? estimatedCue;
+      const finished = !fallback && !!audio?.ended;
+      if (secondStart === null && (elapsed >= cue || finished)) secondStart = elapsed;
+      const first = secondStart !== null ? firstLength : Math.min(firstLength, Math.floor(Math.max(0, elapsed) / 0.045));
+      const second = secondStart === null ? 0
+        : Math.min(secondLength, 1 + Math.floor(Math.max(0, elapsed - secondStart) / 0.045));
+      // After the audio finishes, keep the fast typing effect instead of freezing the last line.
+      const finalSecond = finished && secondStart !== null
+        ? Math.min(secondLength, Math.max(second, lastSecond + 1)) : second;
+      if (first !== lastFirst || finalSecond !== lastSecond) {
+        lastFirst = first;
+        lastSecond = finalSecond;
+        setCounts([first, finalSecond]);
+      }
+      if (first === firstLength && finalSecond === secondLength) {
+        onComplete?.(true);
+        return;
+      }
+      frame = window.requestAnimationFrame(tick);
+    }
+    tick();
+    return () => window.cancelAnimationFrame(frame);
+  }, [audioRef, audioFailed, firstLength, secondLength, expectedFraction, onComplete]);
   return (
     <div aria-label={lines.map(line => line.join('')).join(' ')}>
-      {lines.map((line, index) => {
-        const length = Math.max(0, Math.min(line.length, index === 0 ? step : step - firstLength - pauseSteps));
-        return (
-          <p key={index} aria-hidden="true" style={{ display: 'grid', marginTop: index === 0 ? 0 : 8 }}>
-            <span style={{ gridArea: '1 / 1', visibility: 'hidden' }}>{line.join('')}</span>
-            <span style={{ gridArea: '1 / 1', alignSelf: 'start' }}>{line.slice(0, length).join('')}</span>
-          </p>
-        );
-      })}
+      {lines.map((line, index) => (
+        <p key={index} aria-hidden="true" style={{ display: 'grid', marginTop: index === 0 ? 0 : 8 }}>
+          <span style={{ gridArea: '1 / 1', visibility: 'hidden' }}>{line.join('')}</span>
+          <span style={{ gridArea: '1 / 1', alignSelf: 'start' }}>{line.slice(0, counts[index]).join('')}</span>
+        </p>
+      ))}
     </div>
   );
 }
@@ -716,6 +785,16 @@ function TeamSection({ onContinue }) {
   const hamyAudioRef = useRef(null);
   const fushiAudioRef = useRef(null);
   const dialogueSession = useRef(0);
+  const [sentenceCues, setSentenceCues] = useState([undefined, undefined]);
+  useEffect(() => {
+    let live = true;
+    const expected = lines => (lines[0].length + 4) / (lines[0].length + lines[1].length + 8);
+    Promise.all([
+      findDialogueSecondLineCue(hamyVoiceUrl, expected(hamyDialogueLines)),
+      findDialogueSecondLineCue(fushiVoiceUrl, expected(fushiDialogueLines)),
+    ]).then(cues => { if (live) setSentenceCues(cues); });
+    return () => { live = false; };
+  }, []);
   function stopDialogueAudio() {
     for (const audio of [hamyAudioRef.current, fushiAudioRef.current]) {
       if (!audio) continue;
@@ -841,7 +920,7 @@ function TeamSection({ onContinue }) {
                 <span>هاميتس ميسيتا</span>
               </div>
               <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
-                <HamyTypewriter onComplete={setHamyTextDone} />
+                <HamyTypewriter audioRef={hamyAudioRef} audioFailed={hamyVoiceFailed} secondLineCue={sentenceCues[0]} onComplete={setHamyTextDone} />
               </div>
             </div>
           </aside>
@@ -860,7 +939,7 @@ function TeamSection({ onContinue }) {
                 <span>فوشي</span>
               </div>
               <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
-                <HamyTypewriter lines={fushiDialogueLines} />
+                <HamyTypewriter lines={fushiDialogueLines} audioRef={fushiAudioRef} audioFailed={fushiVoiceFailed} secondLineCue={sentenceCues[1]} />
               </div>
             </div>
           </aside>
