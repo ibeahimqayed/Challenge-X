@@ -664,23 +664,32 @@ const hamyDialogueLines = [
   'هاها، أتساءل إلى متى ستستمر هذه الثقة!',
 ].map(line => Array.from(line));
 
-function HamyTypewriter() {
-  const firstLength = hamyDialogueLines[0].length;
+const fushiDialogueLines = [
+  'أنا لا أسعى لاستعراض قوتي.',
+  'لكنني لن أترككِ تفعلين ما يحلو لكِ.',
+].map(line => Array.from(line));
+
+function HamyTypewriter({ lines = hamyDialogueLines, onComplete }) {
+  const firstLength = lines[0].length;
   const pauseSteps = 8;
-  const totalSteps = firstLength + pauseSteps + hamyDialogueLines[1].length;
+  const totalSteps = firstLength + pauseSteps + lines[1].length;
   const [step, setStep] = useState(0);
   useEffect(() => {
     let current = 0;
+    let replyTimer;
     const timer = window.setInterval(() => {
       current += 1;
       setStep(current);
-      if (current >= totalSteps) window.clearInterval(timer);
+      if (current >= totalSteps) {
+        window.clearInterval(timer);
+        if (onComplete) replyTimer = window.setTimeout(() => onComplete(true), 600);
+      }
     }, 45);
-    return () => window.clearInterval(timer);
-  }, [totalSteps]);
+    return () => { window.clearInterval(timer); window.clearTimeout(replyTimer); };
+  }, [totalSteps, onComplete]);
   return (
-    <div aria-label={hamyDialogueLines.map(line => line.join('')).join(' ')}>
-      {hamyDialogueLines.map((line, index) => {
+    <div aria-label={lines.map(line => line.join('')).join(' ')}>
+      {lines.map((line, index) => {
         const length = Math.max(0, Math.min(line.length, index === 0 ? step : step - firstLength - pauseSteps));
         return (
           <p key={index} aria-hidden="true" style={{ display: 'grid', marginTop: index === 0 ? 0 : 8 }}>
@@ -697,6 +706,8 @@ function TeamSection({ onContinue }) {
   const [data, setData] = useState(readTeamData);
   const [active, setActive] = useState(null);
   const [hamyDialogue, setHamyDialogue] = useState(false);
+  const [fushiReply, setFushiReply] = useState(false);
+  useEffect(() => { if (!hamyDialogue) setFushiReply(false); }, [hamyDialogue]);
   const { names, scores, used, swapped } = data;
   const displayNames = teams.map((team, index) => names[index].trim() || defaultTeamName(index, swapped));
   const total = teamCategories.reduce((sum, category) => sum + teamValuesFor(category).length, 0);
@@ -765,7 +776,25 @@ function TeamSection({ onContinue }) {
                   style={{ flex: '0 0 28px', width: 28, height: 28, border: 'none', background: 'transparent', color: '#D8C18B', font: '24px Arial, sans-serif', cursor: 'pointer', padding: 0 }}>×</button>
               </div>
               <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
-                <HamyTypewriter />
+                <HamyTypewriter onComplete={setFushiReply} />
+              </div>
+            </div>
+          </aside>
+        )}
+        {hamyDialogue && !active && fushiReply && (
+          <aside data-hamy-dialogue="true" role="region" aria-label="رد فوتشي"
+            style={{ position: 'fixed', zIndex: 15, top: '65%', left: '50%', transform: 'translate(-50%, -50%)', width: 'min(960px, 92vw)', display: 'flex', alignItems: 'center', gap: 'clamp(8px, 1.5vw, 24px)', direction: 'ltr', pointerEvents: 'auto' }}>
+            <div style={{ flex: '0 0 auto', position: 'relative', width: 'clamp(76px, 10vw, 156px)', aspectRatio: '1', borderRadius: '50%', border: '3px solid #B39A63', padding: 4, background: '#17212C', boxShadow: '0 0 0 2px #10141A', overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
+              <span aria-hidden="true" style={{ color: '#B39A63', fontSize: 32 }}>ف</span>
+              <img src="/images/Fushi.png" alt="فوتشي" onError={event => { event.currentTarget.style.display = 'none'; }}
+                style={{ position: 'absolute', inset: 4, width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center' }} />
+            </div>
+            <div dir="rtl" style={{ flex: '1 1 0', minWidth: 0, position: 'relative', border: '2px solid #B39A63', borderRadius: 6, background: '#F0EBDF', color: '#181B20', boxShadow: '0 0 0 3px #222831, 0 5px 20px rgba(0,0,0,.4)', fontFamily: 'Lalezar, sans-serif' }}>
+              <div style={{ background: '#18212C', borderBottom: '2px solid #B39A63', color: '#D8C18B', padding: '7px 20px', borderRadius: '3px 3px 0 0', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.3 }}>
+                <span>فوتشي</span>
+              </div>
+              <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
+                <HamyTypewriter lines={fushiDialogueLines} />
               </div>
             </div>
           </aside>
