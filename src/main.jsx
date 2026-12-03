@@ -756,6 +756,10 @@ function TeamSection({ onContinue }) {
           onClick={() => setHamyDialogue(value => !value)}
           style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', border: 0 }}>حوار هاميتس ميسيتا</button>
         {hamyDialogue && !active && (
+          <button type="button" aria-label="إغلاق المحادثة" data-hamy-dialogue="true" onClick={() => setHamyDialogue(false)}
+            style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', zIndex: 14, background: 'rgba(0, 0, 0, 0.7)', border: 0, padding: 0, cursor: 'default' }} />
+        )}
+        {hamyDialogue && !active && (
           <aside data-hamy-dialogue="true" role="region" aria-label="حوار هاميتس ميسيتا"
             style={{ position: 'fixed', zIndex: 15, top: '34%', left: '50%', transform: 'translate(-50%, -50%)', width: 'min(960px, 92vw)', display: 'flex', alignItems: 'center', gap: 'clamp(8px, 1.5vw, 24px)', direction: 'rtl', pointerEvents: 'auto' }}>
             <div style={{ flex: '0 0 auto', position: 'relative', width: 'clamp(76px, 10vw, 156px)', aspectRatio: '1', borderRadius: '50%', border: '3px solid #B39A63', padding: 4, background: '#17212C', boxShadow: '0 0 0 2px #10141A', overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
@@ -783,10 +787,15 @@ function TeamSection({ onContinue }) {
         )}
         {hamyDialogue && !active && fushiReply && (
           <aside data-hamy-dialogue="true" role="region" aria-label="رد فوتشي"
-            style={{ position: 'fixed', zIndex: 15, top: '65%', left: '50%', transform: 'translate(-50%, -50%)', width: 'min(960px, 92vw)', display: 'flex', alignItems: 'center', gap: 'clamp(8px, 1.5vw, 24px)', direction: 'ltr', pointerEvents: 'auto' }}>
+            style={{ position: 'fixed', zIndex: 15, top: '65%', left: '50%', transform: 'translate(-50%, -50%)', width: 'min(960px, 92vw)', display: 'flex', alignItems: 'center', gap: 'clamp(8px, 1.5vw, 24px)', direction: 'rtl', pointerEvents: 'auto' }}>
             <div style={{ flex: '0 0 auto', position: 'relative', width: 'clamp(76px, 10vw, 156px)', aspectRatio: '1', borderRadius: '50%', border: '3px solid #B39A63', padding: 4, background: '#17212C', boxShadow: '0 0 0 2px #10141A', overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
               <span aria-hidden="true" style={{ color: '#B39A63', fontSize: 32 }}>ف</span>
-              <img src="/images/Fushi.png" alt="فوتشي" onError={event => { event.currentTarget.style.display = 'none'; }}
+              <img src="https://www.anime-fumetsunoanatae.com/1st/assets/images/characters/chr-listItem_01.png" alt="فوتشي" onError={event => {
+                  const img = event.currentTarget;
+                  if (img.dataset.fallback === 'true') { img.style.display = 'none'; return; }
+                  img.dataset.fallback = 'true';
+                  img.src = '/images/Fushi.png';
+                }}
                 style={{ position: 'absolute', inset: 4, width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center' }} />
             </div>
             <div dir="rtl" style={{ flex: '1 1 0', minWidth: 0, position: 'relative', border: '2px solid #B39A63', borderRadius: 6, background: '#F0EBDF', color: '#181B20', boxShadow: '0 0 0 3px #222831, 0 5px 20px rgba(0,0,0,.4)', fontFamily: 'Lalezar, sans-serif' }}>
