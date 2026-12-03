@@ -728,9 +728,16 @@ function HamyTypewriter({ lines = hamyDialogueLines, audioRef, audioFailed = fal
       {timeline.fullLines.map((line, index) => {
         const count = timeline.cues.slice(0, visibleCount).filter(cue => cue.lineIndex === index).length;
         return (
-          <p key={index} aria-hidden="true" style={{ display: 'grid', marginTop: index === 0 ? 0 : 8 }}>
-            <span style={{ gridArea: '1 / 1', visibility: 'hidden' }}>{line}</span>
-            <span style={{ gridArea: '1 / 1', alignSelf: 'start' }}>{line.split(/\s+/).slice(0, count).join(' ')}</span>
+          <p key={index} aria-hidden="true" dir="rtl" style={{ marginTop: index === 0 ? 0 : 8 }}>
+            {line.split(/\s+/).map((word, wordIndex) => (
+              <React.Fragment key={wordIndex}>
+                {wordIndex > 0 ? ' ' : ''}
+                <span style={{
+                  opacity: wordIndex < count ? 1 : 0,
+                  transition: wordIndex < count ? 'opacity 80ms ease-out' : 'none',
+                }}>{word}</span>
+              </React.Fragment>
+            ))}
           </p>
         );
       })}
