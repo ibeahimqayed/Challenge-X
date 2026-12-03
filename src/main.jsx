@@ -711,11 +711,29 @@ function TeamSection({ onContinue }) {
           style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap', border: 0 }}>حوار هاميتس ميسيتا</button>
         {hamyDialogue && !active && (
           <aside data-hamy-dialogue="true" role="region" aria-label="حوار هاميتس ميسيتا"
-            style={{ position: 'fixed', zIndex: 15, bottom: '12%', left: '50%', transform: 'translateX(-50%)', width: 'min(740px, 90vw)', padding: '18px 46px 18px 24px', background: 'rgba(9, 17, 27, .95)', border: '1px solid #B39A63', borderRadius: '8px', color: '#fff', font: "400 clamp(20px, 2vw, 34px)/1.55 Lalezar, sans-serif", textAlign: 'right', boxShadow: '0 6px 22px rgba(0,0,0,.35)' }}>
-            <button type="button" aria-label="إغلاق الحوار" onClick={() => setHamyDialogue(false)}
-              style={{ position: 'absolute', top: 8, right: 8, width: 30, height: 30, background: 'transparent', border: 'none', color: '#B39A63', fontSize: 25, cursor: 'pointer' }}>×</button>
-            <p>يا فتى، يا لها من نظرة متعجرفة تحملها في عينيك!</p>
-            <p style={{ marginTop: 10 }}>هاها، أتساءل إلى متى ستستمر هذه الثقة!</p>
+            style={{ position: 'fixed', zIndex: 15, bottom: '8%', left: '50%', transform: 'translateX(-50%)', width: 'min(960px, 92vw)', display: 'flex', alignItems: 'center', gap: 'clamp(8px, 1.5vw, 24px)', direction: 'rtl', pointerEvents: 'auto' }}>
+            <div style={{ flex: '0 0 auto', position: 'relative', width: 'clamp(76px, 10vw, 156px)', aspectRatio: '1', borderRadius: '50%', border: '3px solid #B39A63', padding: 4, background: '#17212C', boxShadow: '0 0 0 2px #10141A', overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
+              <span aria-hidden="true" style={{ color: '#B39A63', fontSize: 32 }}>هـ</span>
+              <img src="/images/Hamitsu.png" alt="هاميتس ميسيتا"
+                onError={event => {
+                  const img = event.currentTarget;
+                  if (img.dataset.fallback === 'true') { img.style.display = 'none'; return; }
+                  img.dataset.fallback = 'true';
+                  img.src = 'https://image-cf.kddi-video.com/94c/94c784a592a3eb0f9e06f7d4437849a3/fit-background-transparent/1757566797/1080x608.png';
+                }}
+                style={{ position: 'absolute', inset: 4, width: 'calc(100% - 8px)', height: 'calc(100% - 8px)', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center' }} />
+            </div>
+            <div style={{ flex: '1 1 0', minWidth: 0, position: 'relative', border: '2px solid #B39A63', borderRadius: 6, background: '#F0EBDF', color: '#181B20', boxShadow: '0 0 0 3px #222831, 0 5px 20px rgba(0,0,0,.4)', fontFamily: 'Lalezar, sans-serif' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: '#18212C', borderBottom: '2px solid #B39A63', color: '#D8C18B', padding: '7px 20px', borderRadius: '3px 3px 0 0', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.3 }}>
+                <span>هاميتس ميسيتا</span>
+                <button type="button" aria-label="إغلاق الحوار" onClick={() => setHamyDialogue(false)}
+                  style={{ flex: '0 0 28px', width: 28, height: 28, border: 'none', background: 'transparent', color: '#D8C18B', font: '24px Arial, sans-serif', cursor: 'pointer', padding: 0 }}>×</button>
+              </div>
+              <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
+                <p>يا فتى، يا لها من نظرة متعجرفة تحملها في عينيك!</p>
+                <p style={{ marginTop: 8 }}>هاها، أتساءل إلى متى ستستمر هذه الثقة!</p>
+              </div>
+            </div>
           </aside>
         )}
         <header className="team-section-header">
