@@ -919,7 +919,7 @@ function TeamSection({ onContinue }) {
           </aside>
         )}
         {hamyDialogue && !active && moriReply && (
-          <aside data-hamy-dialogue="true" role="region" aria-label="رد موري"
+          <aside data-hamy-dialogue="true" role="region" aria-label="رد موري أوغاي"
             style={{ position: 'fixed', zIndex: 15, top: '65%', left: '50%', transform: 'translate(-50%, -50%)', width: 'min(960px, 92vw)', display: 'flex', alignItems: 'center', gap: 'clamp(8px, 1.5vw, 24px)', direction: 'rtl', pointerEvents: 'auto' }}>
             <div style={{ flex: '0 0 auto', position: 'relative', width: 'clamp(76px, 10vw, 156px)', aspectRatio: '1', borderRadius: '50%', border: '3px solid #B39A63', padding: 4, background: '#17212C', boxShadow: '0 0 0 2px #10141A', overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
               <span aria-hidden="true" style={{ color: '#B39A63', fontSize: 32 }}>م</span>
@@ -929,7 +929,7 @@ function TeamSection({ onContinue }) {
             </div>
             <div dir="rtl" style={{ flex: '1 1 0', minWidth: 0, position: 'relative', border: '2px solid #B39A63', borderRadius: 6, overflow: 'hidden', background: '#F0EBDF', color: '#181B20', boxShadow: '0 0 0 3px #222831, 0 5px 20px rgba(0,0,0,.4)', fontFamily: 'Lalezar, sans-serif' }}>
               <div style={{ background: '#18212C', borderBottom: '2px solid #B39A63', color: '#D8C18B', padding: '7px 20px', borderRadius: '3px 3px 0 0', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.3 }}>
-                <span>موري</span>
+                <span>موري أوغاي</span>
               </div>
               <div style={{ padding: 'clamp(12px, 1.5vw, 24px)', fontSize: 'clamp(18px, 1.8vw, 30px)', lineHeight: 1.55, textAlign: 'right' }}>
                 <HamyTypewriter lines={moriDialogueLines} audioRef={moriAudioRef} audioFailed={moriVoiceFailed} secondLineCue={sentenceCues[1]} />
