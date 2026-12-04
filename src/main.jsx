@@ -991,7 +991,7 @@ function TeamSection({ onContinue }) {
           ))}
         </div>
         <footer className="team-section-footer">
-          <span role="status">{completed === total ? 'انتهت أسئلة القسم الأول' : <bdi className="team-western-digits" lang="en-US" dir="ltr">{completed} / {total}</bdi>}</span>
+          <span role="status">{completed === total ? 'انتهت أسئلة القسم الأول' : null}</span>
           <button type="button" className="team-continue" onClick={continueToIndividual}>النهاية</button>
         </footer>
       </main>
