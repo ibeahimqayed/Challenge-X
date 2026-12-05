@@ -326,7 +326,7 @@ function CrosswordGrid({ letters, revealed, onReveal, showAnswer }) {
       '--crossword-cell': 'min(11vh, 24vw, 112px)',
     }}>
       {letters.map((letter, index) => {
-        const open = showAnswer || !!revealed[index];
+        const open = showAnswer || revealed.includes(index);
         return (
           <button key={index} type="button" disabled={open}
             aria-label={open ? (letter ? 'الخانة ' + (index + 1) + ': ' + letter : 'الخانة ' + (index + 1) + ' فارغة') : 'إظهار الخانة ' + (index + 1)}
@@ -360,7 +360,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
     return () => { images.length = 0; };
   }, [isImageRound, imagePath]);
   const [showAnswer, setShowAnswer] = useState(false);
-  const [revealedLetters, setRevealedLetters] = useState({});
+  const [revealedLetters, setRevealedLetters] = useState([]);
   const [secondsLeft, setSecondsLeft] = useState(format.seconds);
   const remainingMs = useRef(format.seconds * 1000);
 
@@ -417,16 +417,23 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
         </svg>
       </button>
       <header className="question-header">
-        <h1 id="question-heading">{question.image}</h1>
+        <h1 id="question-heading">{isCrossword ? text : question.image}</h1>
         <span className="question-value">{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
       <div className="question-content" aria-live="polite" style={isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : undefined}>
         {isCrossword ? (
-          <>
-            <h2 style={{ margin: 0, fontSize: 'clamp(24px, 3.6vh, 42px)', fontWeight: 400 }}>{text}</h2>
-            <CrosswordGrid letters={entry.crossword} revealed={revealedLetters} showAnswer={showAnswer}
-              onReveal={index => setRevealedLetters(previous => ({ ...previous, [index]: true }))} />
-          </>
+          <div className="crossword-layout" dir="ltr">
+            <div className="crossword-main-grid">
+              <CrosswordGrid letters={entry.crossword} revealed={revealedLetters} showAnswer={showAnswer}
+                onReveal={index => setRevealedLetters(previous => previous.includes(index) ? previous : [...previous, index])} />
+            </div>
+            <div className="crossword-collected" dir="rtl" aria-label="الحروف المكتشفة حسب ترتيب فتحها">
+              {Array.from({ length: 8 }, (_, index) => {
+                const letters = revealedLetters.map(cell => entry.crossword[cell]).filter(Boolean);
+                return <span className="crossword-collected-cell" key={index}>{letters[index] || ''}</span>;
+              })}
+            </div>
+          </div>
         ) : isImageRound && !showAnswer ? (
           <div className="image-question-gallery" dir="ltr">
             <button className="image-question-nav" type="button" disabled={imageIndex === 1}
