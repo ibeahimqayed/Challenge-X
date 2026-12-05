@@ -429,7 +429,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
             </div>
             <div className="crossword-collected" dir="rtl" style={{ position: 'relative' }}
               aria-label={showAnswer ? 'الإجابة الصحيحة: ' + entry.answer : 'الحروف المكتشفة حسب ترتيب فتحها'}>
-              {!showAnswer && secondsLeft <= 30 && entry.hint && (
+              {!showAnswer && secondsLeft <= 40 && entry.hint && (
                 <span role="status" style={{ position: 'absolute', bottom: 'calc(100% + 12px)', left: 0, right: 0, textAlign: 'center', color: '#fff', font: '400 clamp(24px, 3vw, 42px)/1.2 Lalezar, sans-serif' }}>{entry.hint}</span>
               )}
               {Array.from({ length: 8 }, (_, index) => {
