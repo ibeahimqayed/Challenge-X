@@ -318,6 +318,33 @@ function SingleLineQuestion({ children, className = '' }) {
   return <p ref={lineRef} className={'single-line-question ' + className}><span ref={textRef}>{children}</span></p>;
 }
 
+function CrosswordGrid({ letters, revealed, onReveal, showAnswer }) {
+  return (
+    <div dir="ltr" aria-label="شبكة الحروف المتقاطعة" style={{
+      display: 'grid', gridTemplateColumns: 'repeat(3, var(--crossword-cell))',
+      gridAutoRows: 'var(--crossword-cell)', gap: 4, justifyContent: 'center',
+      '--crossword-cell': 'min(11vh, 24vw, 112px)',
+    }}>
+      {letters.map((letter, index) => {
+        const open = showAnswer || !!revealed[index];
+        return (
+          <button key={index} type="button" disabled={open}
+            aria-label={open ? (letter ? 'الخانة ' + (index + 1) + ': ' + letter : 'الخانة ' + (index + 1) + ' فارغة') : 'إظهار الخانة ' + (index + 1)}
+            onClick={() => onReveal(index)}
+            style={{
+              width: '100%', height: '100%', padding: 0, display: 'grid', placeItems: 'center',
+              border: '1px solid #B39A63', borderRadius: 0,
+              background: open && !letter ? '#555' : open ? '#E7E7E7' : '#292929',
+              color: open ? '#111' : '#fff', opacity: 1,
+              font: open ? '400 clamp(24px, 5.5vh, 56px)/1 Arial, sans-serif' : '400 clamp(20px, 4vh, 44px)/1 Arial, sans-serif',
+              cursor: open ? 'default' : 'pointer',
+            }}>{open ? (letter || '') : index + 1}</button>
+        );
+      })}
+    </div>
+  );
+}
+
 function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const format = questionFormat(question.index, question.alternateMode);
   const isImageRound = question.alternateMode && question.index === 4;
@@ -333,6 +360,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
     return () => { images.length = 0; };
   }, [isImageRound, imagePath]);
   const [showAnswer, setShowAnswer] = useState(false);
+  const [revealedLetters, setRevealedLetters] = useState({});
   const [secondsLeft, setSecondsLeft] = useState(format.seconds);
   const remainingMs = useRef(format.seconds * 1000);
 
@@ -365,6 +393,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const alternateEntry = alternateQuestionBank[question.image]?.[question.points];
   const entry = question.alternateMode && alternateEntry ? alternateEntry : baseEntry;
   const text = typeof entry === 'string' ? entry : entry?.question;
+  const isCrossword = !!teamNames && Array.isArray(entry?.crossword);
   const answer = isImageRound ? undefined : (typeof entry === 'object' && entry !== null ? entry.answer : undefined);
   function goBack() {
     if (isImageRound) onClose();
@@ -374,7 +403,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   return (
     <section className={'question-screen' + (showAnswer ? ' answer-screen' : '') + (question.alternateMode ? ' alternate-question-mode' : '') + (isImageRound && !showAnswer ? ' image-question-screen' : '')}
       role="dialog" aria-modal="true" aria-labelledby="question-heading"
-      style={{ '--theme-color': question.color }}
+      style={{ '--theme-color': question.color, ...(isCrossword ? { gridTemplateRows: 'auto minmax(0, 1fr) auto', padding: '0 clamp(12px, 3vw, 48px)', gap: 4 } : {}) }}
       onKeyDown={e => {
         if (e.key === 'Escape') goBack();
         if (isImageRound && !showAnswer && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
@@ -391,8 +420,14 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
         <h1 id="question-heading">{question.image}</h1>
         <span className="question-value">{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
-      <div className="question-content" aria-live="polite">
-        {isImageRound && !showAnswer ? (
+      <div className="question-content" aria-live="polite" style={isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : undefined}>
+        {isCrossword ? (
+          <>
+            <h2 style={{ margin: 0, fontSize: 'clamp(24px, 3.6vh, 42px)', fontWeight: 400 }}>{text}</h2>
+            <CrosswordGrid letters={entry.crossword} revealed={revealedLetters} showAnswer={showAnswer}
+              onReveal={index => setRevealedLetters(previous => ({ ...previous, [index]: true }))} />
+          </>
+        ) : isImageRound && !showAnswer ? (
           <div className="image-question-gallery" dir="ltr">
             <button className="image-question-nav" type="button" disabled={imageIndex === 1}
               aria-label="الصورة السابقة" onClick={() => setImageIndex(previous => Math.max(1, previous - 1))}>
@@ -417,10 +452,10 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           showAnswer ? <p>{answer || 'لم تُضف الإجابة بعد'}</p> : <SingleLineQuestion>{text || 'لم يُضف نص السؤال بعد'}</SingleLineQuestion>
         )}
       </div>
-      <div className="question-actions">
+      <div className="question-actions" style={isCrossword ? { paddingBottom: 16, gridTemplateRows: showAnswer ? undefined : 'auto auto', alignSelf: 'end', gap: 6 } : undefined}>
       {!showAnswer && (
         <div className={'question-timer' + (secondsLeft <= 10 ? ' question-timer--urgent' : '')}
-          role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'}>
+          role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'} style={isCrossword ? { fontSize: 'clamp(48px, 8vh, 88px)', minHeight: 0 } : undefined}>
           <span>{String(secondsLeft).padStart(2, '0')}</span>
           {secondsLeft === 0 && <small>انتهى الوقت</small>}
         </div>
@@ -620,7 +655,14 @@ function defaultTeamName(index) {
 function membersForTeam(index, swapped = false) {
   return teams[swapped ? 1 - index : index].members;
 }
-const teamQuestionBank = {};
+const teamQuestionBank = {
+  'ون فور ال': {
+    3: {
+      question: 'الحروف المتقاطعة',
+      crossword: [null, null, 'ك', null, 'م', 'و', 'ن', null, 'ي', 'ي', 'ز', 'ا'],
+    },
+  },
+};
 const TEAM_STORAGE_KEY = 'challenge-x:team-section:v1';
 
 function readTeamData() {
