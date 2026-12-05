@@ -427,11 +427,21 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
               <CrosswordGrid letters={entry.crossword} revealed={revealedLetters} showAnswer={showAnswer}
                 onReveal={index => setRevealedLetters(previous => previous.includes(index) ? previous : [...previous, index])} />
             </div>
-            <div className="crossword-collected" dir="rtl" aria-label="الحروف المكتشفة حسب ترتيب فتحها">
+            <div className="crossword-collected" dir="rtl" style={{ position: 'relative' }}
+              aria-label={showAnswer ? 'الإجابة الصحيحة: ' + entry.answer : 'الحروف المكتشفة حسب ترتيب فتحها'}>
+              {!showAnswer && secondsLeft <= 30 && entry.hint && (
+                <span role="status" style={{ position: 'absolute', bottom: 'calc(100% + 12px)', left: 0, right: 0, textAlign: 'center', color: '#fff', font: '400 clamp(24px, 3vw, 42px)/1.2 Lalezar, sans-serif' }}>{entry.hint}</span>
+              )}
               {Array.from({ length: 8 }, (_, index) => {
-                const letters = revealedLetters.map(cell => entry.crossword[cell]).filter(Boolean);
+                const letters = showAnswer ? Array.from(entry.answer || '') : revealedLetters.map(cell => entry.crossword[cell]).filter(Boolean);
                 return <span className="crossword-collected-cell" key={index}>{letters[index] || ''}</span>;
               })}
+              {showAnswer && entry.answer && (
+                <div style={{ position: 'absolute', top: 'calc(100% + 16px)', left: 0, right: 0, textAlign: 'center', color: '#fff', font: '400 clamp(22px, 2.5vw, 40px)/1.3 Lalezar, sans-serif' }}>
+                  <div>{entry.answer}</div>
+                  <div style={{ fontSize: '0.8em' }}>{entry.answerDetail}</div>
+                </div>
+              )}
             </div>
           </div>
         ) : isImageRound && !showAnswer ? (
@@ -666,6 +676,9 @@ const teamQuestionBank = {
   'ون فور ال': {
     3: {
       question: 'الحروف المتقاطعة',
+      hint: 'قدرة',
+      answer: 'مينازوكي',
+      answerDetail: 'بانكاي أوناهانا',
       crossword: [null, null, 'ك', null, 'م', 'و', 'ن', null, 'ي', 'ي', 'ز', 'ا'],
     },
   },
