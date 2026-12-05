@@ -403,7 +403,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   return (
     <section className={'question-screen' + (showAnswer ? ' answer-screen' : '') + (question.alternateMode ? ' alternate-question-mode' : '') + (isImageRound && !showAnswer ? ' image-question-screen' : '')}
       role="dialog" aria-modal="true" aria-labelledby="question-heading"
-      style={{ '--theme-color': question.color, ...(isCrossword ? { gridTemplateRows: 'auto minmax(0, 1fr) auto', padding: '0 clamp(12px, 3vw, 48px)', gap: 4 } : {}) }}
+      style={{ '--theme-color': question.color, ...(isCrossword ? { gridTemplateRows: 'auto minmax(0, 1fr) clamp(136px, 17vh, 176px)', padding: '0 clamp(12px, 3vw, 48px)', gap: 4 } : {}) }}
       onKeyDown={e => {
         if (e.key === 'Escape') goBack();
         if (isImageRound && !showAnswer && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
