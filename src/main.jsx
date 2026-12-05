@@ -433,7 +433,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
                 <span role="status" style={{ position: 'absolute', bottom: 'calc(100% + 12px)', left: 0, right: 0, textAlign: 'center', color: '#fff', font: '400 clamp(24px, 3vw, 42px)/1.2 Lalezar, sans-serif' }}>{entry.hint}</span>
               )}
               {Array.from({ length: 8 }, (_, index) => {
-                const letters = showAnswer ? Array.from(entry.answer || '') : revealedLetters.map(cell => entry.crossword[cell]).filter(Boolean);
+                const letters = showAnswer ? Array.from(entry.answer || '') : [entry.answer[0], ...revealedLetters.filter(cell => cell !== entry.initialLetterCell).map(cell => entry.crossword[cell]).filter(Boolean)];
                 return <span className="crossword-collected-cell" key={index}>{letters[index] || ''}</span>;
               })}
               {showAnswer && entry.answer && (
@@ -678,6 +678,7 @@ const teamQuestionBank = {
       question: 'الحروف المتقاطعة',
       hint: 'قدرة',
       answer: 'مينازوكي',
+      initialLetterCell: 4, // Cell 5 contains the prefilled first letter م.
       answerDetail: 'بانكاي أوناهانا',
       crossword: [null, null, 'ك', null, 'م', 'و', 'ن', null, 'ي', 'ي', 'ز', 'ا'],
     },
