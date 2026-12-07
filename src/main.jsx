@@ -674,13 +674,19 @@ function membersForTeam(index, swapped = false) {
 }
 const teamQuestionBank = {
   'ون فور ال': {
-    3: {
+    4: {
       question: 'الحروف المتقاطعة',
       hint: 'قدرة',
       answer: 'مينازوكي',
       initialLetterCell: 4, // Reserve the first answer slot until cell 5 reveals م.
       answerDetail: 'بانكاي أوناهانا',
-      crossword: [null, null, 'ك', null, 'م', 'و', 'ن', null, 'ي', 'ي', 'ز', 'ا'],
+      crossword: [
+        null, null, 'ك',
+        null, 'م', 'و',
+        'ن', 'ي', null,
+        null, 'ز', null,
+        'ي', null, 'ا',
+      ],
     },
   },
 };
