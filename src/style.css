@@ -747,3 +747,9 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   margin: 0 !important;
   line-height: 1 !important;
 }
+
+/* Guess Character header and picture offset */
+.question-screen:has(.question-content [aria-label="شبكة صور خمن الشخصية"]) .question-header,
+.question-screen:has(.question-content [aria-label="شبكة صور خمن الشخصية"]) .question-content {
+  transform: translateY(16px) !important;
+}
