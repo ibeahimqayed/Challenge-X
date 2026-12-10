@@ -734,7 +734,7 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
   left: 0 !important;
   right: auto !important;
   bottom: auto !important;
-  top: calc(40px + (clamp(84px, calc(8vh + 36px), 124px)) / 2) !important;
+  top: calc(40px + (clamp(84px, calc(8vh + 36px), 124px)) / 2 - 13px) !important;
   transform: translateY(-50%) !important;
   margin: 0 !important;
 }
