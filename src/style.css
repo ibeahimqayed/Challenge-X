@@ -755,3 +755,9 @@ html, body, #root { margin: 0; width: 100%; height: 100%; background: #000; over
 .question-screen:has(.question-content [aria-label="شبكة صور خمن الشخصية"]) .question-content {
   transform: translateY(24px) !important;
 }
+
+/* Keep the Guess Character screen fixed without scrolling. */
+.question-screen:has(.question-content [aria-label="شبكة صور خمن الشخصية"]) {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
