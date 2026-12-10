@@ -520,7 +520,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       <div className="question-actions" style={(isCrossword || isGuessCharacter) ? { paddingBottom: 16, gridTemplateRows: showAnswer ? undefined : 'auto auto', alignSelf: 'end', gap: 6 } : undefined}>
       {!showAnswer && (
         <div className={'question-timer' + (secondsLeft <= 10 ? ' question-timer--urgent' : '')}
-          role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'} style={(isCrossword || isGuessCharacter) ? { fontSize: 'clamp(48px, 8vh, 88px)', minHeight: 0 } : undefined}>
+          role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'} style={isGuessCharacter ? { fontSize: 'calc(clamp(48px, 8vh, 88px) + 16px)', height: 'clamp(48px, 8vh, 88px)', minHeight: 0, transform: 'translateY(8px)' } : isCrossword ? { fontSize: 'clamp(48px, 8vh, 88px)', minHeight: 0 } : undefined}>
           <span>{String(secondsLeft).padStart(2, '0')}</span>
           {secondsLeft === 0 && <small>انتهى الوقت</small>}
         </div>
@@ -535,7 +535,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
             <button className="answer-pass" type="button" onClick={() => onResolve(false, question)}>لم يجب</button>
           </>
         ) : (
-          <button className="show-answer" type="button" onClick={() => setShowAnswer(true)}>الإجابة الصحيحة</button>
+          <button className="show-answer" type="button" style={isGuessCharacter ? { justifySelf: 'left' } : undefined} onClick={() => setShowAnswer(true)}>الإجابة الصحيحة</button>
         )}
       </div>
     </section>
