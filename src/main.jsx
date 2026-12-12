@@ -463,7 +463,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const isPictureQuestion = !!teamNames && typeof entry?.questionImage === 'string';
   const isOneForAll = !!teamNames && question.image === 'ون فور ال';
   const isOneForAllVisual = isOneForAll && (isPictureQuestion || isCollectibles || isCrossword);
-  const oneForAllFooter = showAnswer ? 'auto' : 'max(var(--question-edge-space), calc(50vh - 48px))';
+  const oneForAllFooter = showAnswer ? 'auto' : isOneForAll && question.points >= 300 ? 'max(200px, calc(max(var(--question-edge-space), calc(50vh - 48px)) - 48px))' : 'max(var(--question-edge-space), calc(50vh - 48px))';
   const memoryLimit = Math.min({ 100: 6, 300: 9, 500: 12 }[question.points] || 0, memoryOrder.length);
   const memoryTesting = memoryPhase === 'test' || memoryPhase === 'finished';
   const memoryPreview = memoryShownCount > 0 ? entry?.images?.[memoryOrder[memoryShownCount - 1]] : undefined;
