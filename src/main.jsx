@@ -370,16 +370,28 @@ function GuessCharacterGrid({ points, images = [], revealImages = false }) {
           <div key={rowIndex} style={{ display: 'flex', justifyContent: 'center', gap: 16 }}>
             {Array.from({ length: count }, () => {
               const index = nextIndex++;
+              const visible = revealImages && !!images[index];
               return (
-                <div key={index} aria-label={(revealImages && images[index] ? 'الصورة ' : 'صورة مخفية ') + (index + 1)} style={{
+                <div key={index} aria-label={(visible ? 'الصورة ' : 'صورة مخفية ') + (index + 1)} style={{
                   width: 'var(--guess-cell)', height: 'var(--guess-cell)',
                   position: 'relative', boxSizing: 'border-box', overflow: 'hidden',
                   display: 'grid', placeItems: 'center', borderRadius: 6,
-                  border: '1px solid #77849A', background: '#DDE0E4',
+                  border: visible ? '1px solid #77849A' : '1px solid #8A744B',
+                  background: visible ? '#DDE0E4' : 'linear-gradient(145deg, #252521 0%, #181916 58%, #111210 100%)',
                   color: '#fff', font: '400 clamp(18px, 3vh, 34px)/1 Arial, sans-serif',
                 }}>
-                  {revealImages && images[index] ? <img src={images[index]} alt={'الصورة ' + (index + 1)}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : <span style={{ fontSize: 'clamp(32px, 6vh, 64px)', color: '#fff' }}>?</span>}
+                  {visible ? <img src={images[index]} alt={'الصورة ' + (index + 1)}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : <>
+                    <span aria-hidden="true" style={{
+                      position: 'absolute', inset: '6%', border: '1px solid rgba(179,154,99,0.20)',
+                      borderRadius: 3, pointerEvents: 'none',
+                    }} />
+                    <svg aria-hidden="true" viewBox="0 0 100 100" style={{ width: '48%', height: '48%', display: 'block' }}>
+                      <circle cx="50" cy="50" r="45" fill="none" stroke="#8A744B" strokeWidth="1.2" strokeDasharray="44 8" />
+                      <path d="M35 36 C35 18 65 18 65 36 C65 47 50 47 50 60" fill="none" stroke="#CFB681" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
+                      <circle cx="50" cy="73" r="4.5" fill="#CFB681" />
+                    </svg>
+                  </>}
                 </div>
               );
             })}
