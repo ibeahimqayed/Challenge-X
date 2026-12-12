@@ -936,10 +936,10 @@ const teamQuestionBank = {
       question: 'مقتنيات',
       collectibleImages: Array.from({ length: 4 }, (_, index) => '/images/' + encodeURIComponent('مقتنيات') + '/' + (index + 1) + '.png'),
       collectibleAnswers: [
-        { name: 'Attack on Titan', logo: 'https://upload.wikimedia.org/wikipedia/commons/0/0f/Attack_on_Titan_anime_%28international%29_logo.svg' },
-        { name: 'Demon Slayer', logo: 'https://upload.wikimedia.org/wikipedia/commons/f/fc/Demon_Slayer_logo.svg' },
-        { name: 'Death Note', logo: 'https://upload.wikimedia.org/wikipedia/commons/4/47/Death_Note_logo.svg' },
-        { name: 'Hunter x Hunter', logo: 'https://upload.wikimedia.org/wikipedia/commons/7/79/Hunter_x_Hunter_logo.svg' },
+        { name: 'Attack on Titan', logo: '/images/%D8%B4%D8%B9%D8%A7%D8%B1%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D9%86%D9%85%D9%8A/Attack%20on%20Titan.png' },
+        { name: 'Demon Slayer', logo: '/images/%D8%B4%D8%B9%D8%A7%D8%B1%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D9%86%D9%85%D9%8A/Demon%20Slayer.png' },
+        { name: 'Death Note', logo: '/images/%D8%B4%D8%B9%D8%A7%D8%B1%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D9%86%D9%85%D9%8A/Death%20Note.png' },
+        { name: 'Hunter x Hunter', logo: '/images/%D8%B4%D8%B9%D8%A7%D8%B1%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D9%86%D9%85%D9%8A/Hunter%20x%20Hunter.png' },
       ],
     },
     4: {
