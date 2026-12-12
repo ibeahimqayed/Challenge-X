@@ -726,7 +726,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
                 {name} <bdi className="team-western-digits" lang="en-US" dir="ltr">+{question.points}</bdi>
               </button>
             )) : <button className="answer-correct" type="button" onClick={() => onResolve(true, question)}>إجابة صحيحة +{question.points}</button>}
-            <button className="answer-pass" type="button" onClick={() => onResolve(false, question)}>لم يجب</button>
+            <button className="answer-pass" type="button" onClick={() => onResolve(false, question)}>بدون نقاط</button>
           </>
         ) : (
           <button className="show-answer" type="button" style={isGuessCharacter ? { justifySelf: 'left' } : undefined} onClick={() => setShowAnswer(true)}>الإجابة الصحيحة</button>
