@@ -421,6 +421,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const [memoryPhase, setMemoryPhase] = useState('ready');
   const [memoryOrder, setMemoryOrder] = useState([]);
   const [memoryShownCount, setMemoryShownCount] = useState(0);
+  const [memoryOverlayOpen, setMemoryOverlayOpen] = useState(false);
   const revealGuessImages = memoryPhase === 'memorize';
   const memoryClock = useRef({ phase: 'ready', remaining: 60000 });
   const [revealedLetters, setRevealedLetters] = useState([]);
@@ -469,7 +470,8 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   function toggleMemoryImages() {
     if (memoryPhase === 'memorize') {
       startMemoryTest();
-    } else if (memoryPhase === 'ready') {
+    } else {
+      setMemoryOverlayOpen(false);
       const order = (entry?.images || []).map((_, index) => index);
       for (let i = order.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -535,7 +537,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       role="dialog" aria-modal="true" aria-labelledby="question-heading"
       style={{ '--theme-color': question.color, ...((isCrossword || isGuessCharacter) ? { gridTemplateRows: 'auto minmax(0, 1fr) clamp(136px, 17vh, 176px)', padding: '0 clamp(12px, 3vw, 48px)', gap: 4 } : {}) }}
       onKeyDown={e => {
-        if (e.key === 'Escape') goBack();
+        if (e.key === 'Escape') { if (memoryOverlayOpen) setMemoryOverlayOpen(false); else goBack(); }
         if (isImageRound && !showAnswer && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
           e.preventDefault();
           setImageIndex(previous => Math.max(1, Math.min(10, previous + (e.key === 'ArrowRight' ? 1 : -1))));
@@ -549,8 +551,8 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       {isGuessCharacter && (
         <button className="question-mode-toggle" type="button" role="switch"
           aria-checked={revealGuessImages} aria-label="إظهار صور الذاكرة"
-          title={memoryTesting ? 'بدأ اختبار الذاكرة' : revealGuessImages ? 'إنهاء الحفظ وبدء الاختبار' : 'بدء حفظ الصور لمدة 30 ثانية'}
-          disabled={memoryTesting || showAnswer}
+          title={revealGuessImages ? 'إنهاء الحفظ وبدء الاختبار' : 'بدء حفظ الصور لمدة 30 ثانية'}
+          disabled={showAnswer}
           style={{ position: 'absolute', top: 16, bottom: 'auto', left: 'auto', right: 'auto', insetInlineEnd: 16, transform: 'none', zIndex: 30 }}
           onClick={toggleMemoryImages}>
           <span className="question-mode-track" aria-hidden="true"><span /></span>
@@ -627,21 +629,13 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
         }}>
           <div dir="rtl" style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
             <button type="button" disabled={memoryPhase !== 'test' || secondsLeft === 0 || memoryShownCount >= memoryLimit}
-              onClick={() => setMemoryShownCount(count => Math.min(memoryLimit, count + 1))}
+              onClick={() => { setMemoryShownCount(count => Math.min(memoryLimit, count + 1)); setMemoryOverlayOpen(true); }}
               style={{ opacity: memoryPhase !== 'test' || secondsLeft === 0 || memoryShownCount >= memoryLimit ? 0.4 : 1, borderColor: '#B39A63', color: '#CFB681', whiteSpace: 'nowrap' }}>التالي</button>
             <bdi dir="ltr" style={{ color: '#CFB681', font: '400 clamp(18px, 2.5vh, 28px)/1 Arial, sans-serif' }}>
               {memoryShownCount} / {memoryLimit}
             </bdi>
           </div>
-          <div aria-label="الصورة المختارة للاختبار" style={{
-            width: 'clamp(72px, 13vh, 144px)', aspectRatio: '1', overflow: 'hidden',
-            border: '1px solid #8A744B', borderRadius: 6, background: '#181916',
-            display: 'grid', placeItems: 'center', boxSizing: 'border-box',
-          }}>
-            {memoryPreview ? <img src={memoryPreview} alt="الصورة المطلوب تذكر موقعها" draggable={false}
-              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-              : <span style={{ color: '#CFB681', font: '400 clamp(28px, 5vh, 54px)/1 Arial, sans-serif' }}>?</span>}
-          </div>
+
         </div>
       )}
         {showAnswer ? (
@@ -657,6 +651,24 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           <button className="show-answer" type="button" style={isGuessCharacter ? { justifySelf: 'left' } : undefined} onClick={() => setShowAnswer(true)}>الإجابة الصحيحة</button>
         )}
       </div>
+      {isGuessCharacter && memoryTesting && memoryOverlayOpen && memoryPreview && !showAnswer && (
+        <div role="dialog" aria-modal="true" aria-label="الصورة المختارة للاختبار" onClick={() => setMemoryOverlayOpen(false)}
+          style={{ position: 'fixed', inset: 0, zIndex: 40, background: 'rgba(0,0,0,0.82)', display: 'grid', placeItems: 'center' }}>
+          <div onClick={event => event.stopPropagation()} style={{ display: 'grid', justifyItems: 'center', gap: 16 }}>
+            <img src={memoryPreview} alt="الصورة المطلوب تذكر موقعها" draggable={false}
+              style={{ width: 'min(58vh, 80vw, 600px)', aspectRatio: '1', objectFit: 'contain', display: 'block', border: '1px solid #8A744B', borderRadius: 8 }} />
+            <div dir="ltr" style={{ display: 'flex', alignItems: 'center', gap: 20, color: '#fff', font: '400 26px/1 Arial, sans-serif' }}>
+              <span>{String(secondsLeft).padStart(2, '0')}</span>
+              <bdi style={{ color: '#CFB681' }}>{memoryShownCount} / {memoryLimit}</bdi>
+              <button type="button" disabled={memoryPhase !== 'test' || secondsLeft === 0 || memoryShownCount >= memoryLimit}
+                onClick={() => setMemoryShownCount(count => Math.min(memoryLimit, count + 1))}
+                style={{ background: '#171717', color: '#CFB681', border: '1px solid #B39A63', borderRadius: 6, padding: '6px 24px', font: '400 28px Lalezar, sans-serif', cursor: 'pointer' }}>التالي</button>
+            </div>
+          </div>
+          <button type="button" aria-label="إغلاق الصورة" onClick={() => setMemoryOverlayOpen(false)}
+            style={{ position: 'absolute', top: 16, right: 16, background: '#171717', color: '#fff', border: '1px solid #B39A63', borderRadius: 6, width: 40, height: 40, fontSize: 26, cursor: 'pointer' }}>×</button>
+        </div>
+      )}
     </section>
   );
 }
