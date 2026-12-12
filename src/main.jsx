@@ -564,7 +564,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       </header>
       <div className="question-content" aria-live="polite" style={isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : undefined}>
         {isGuessCharacter ? (
-          <GuessCharacterGrid points={question.points} images={entry?.images || []} revealImages={revealGuessImages} />
+          <GuessCharacterGrid points={question.points} images={entry?.images || []} revealImages={revealGuessImages || showAnswer} />
         ) : isCrossword ? (
           <div className="crossword-layout" dir="ltr">
             <div className="crossword-main-grid">
