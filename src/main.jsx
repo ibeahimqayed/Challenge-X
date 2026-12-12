@@ -597,8 +597,8 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
         </button>
       )}
       <header className="question-header" style={(isGuessCharacter || isPictureQuestion || isOneForAllVisual) ? { paddingTop: 12, transform: 'none', lineHeight: 1.15 } : undefined}>
-        <h1 id="question-heading" style={isGuessCharacter ? { fontSize: 'clamp(26px, 4vh, 48px)' } : undefined}>{isCrossword || isCollectibles || isPictureQuestion ? text : isGuessCharacter ? 'الذاكرة' : question.image}</h1>
-        <span className="question-value" style={isGuessCharacter ? { fontSize: 'clamp(20px, 3vh, 36px)' } : undefined}>{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
+        <h1 id="question-heading" style={teamNames ? { fontSize: '42px' } : undefined}>{isCrossword || isCollectibles || isPictureQuestion ? text : isGuessCharacter ? 'الذاكرة' : question.image}</h1>
+        <span className="question-value" style={teamNames ? { fontSize: '42px' } : undefined}>{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
       <div className="question-content" aria-live="polite" style={(isPictureQuestion || isOneForAllVisual) ? { transform: isOneForAll && !showAnswer ? 'translateY(40px)' : 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : isOneForAll && !showAnswer ? { transform: 'translateY(0px)' } : undefined}>
         {isPictureQuestion ? (
