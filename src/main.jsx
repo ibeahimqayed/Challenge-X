@@ -462,6 +462,38 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const memoryTesting = memoryPhase === 'test' || memoryPhase === 'finished';
   const memoryPreview = memoryShownCount > 0 ? entry?.images?.[memoryOrder[memoryShownCount - 1]] : undefined;
 
+  function moveMemoryImage(direction) {
+    if (memoryPhase !== 'test' || secondsLeft === 0 || memoryLimit === 0) return;
+    const next = memoryShownCount + direction;
+    if (next < 1 || next > memoryLimit) return;
+    setMemoryShownCount(next);
+    setMemoryOverlayOpen(true);
+  }
+
+  function renderMemoryNavigation() {
+    const locked = memoryPhase !== 'test' || secondsLeft === 0;
+    return (
+      <div dir="ltr" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+        {[-1, 1].map(direction => {
+          const disabled = locked || (direction < 0 ? memoryShownCount <= 1 : memoryShownCount >= memoryLimit);
+          const label = direction < 0 ? 'الصورة السابقة' : 'الصورة التالية';
+          return (
+            <React.Fragment key={direction}>
+              {direction === 1 && <bdi dir="ltr" style={{ color: '#CFB681', font: '400 clamp(18px, 2.5vh, 28px)/1 Arial, sans-serif', whiteSpace: 'nowrap' }}>{memoryShownCount} / {memoryLimit}</bdi>}
+              <button type="button" aria-label={label} title={label} disabled={disabled}
+                onClick={() => moveMemoryImage(direction)}
+                style={{ display: 'grid', placeItems: 'center', width: 48, height: 48, padding: 0, boxSizing: 'border-box', background: '#171717', color: '#CFB681', border: '1px solid #B39A63', borderRadius: 6, cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.35 : 1 }}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={direction < 0 ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7'} />
+                </svg>
+              </button>
+            </React.Fragment>
+          );
+        })}
+      </div>
+    );
+  }
+
   function startMemoryTest() {
     setSecondsLeft(60);
     setMemoryPhase('test');
@@ -627,14 +659,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           display: 'flex', alignItems: 'center', gap: 'clamp(8px, 1vw, 18px)',
           zIndex: 2,
         }}>
-          <div dir="rtl" style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
-            <button type="button" disabled={memoryPhase !== 'test' || secondsLeft === 0 || memoryShownCount >= memoryLimit}
-              onClick={() => { setMemoryShownCount(count => Math.min(memoryLimit, count + 1)); setMemoryOverlayOpen(true); }}
-              style={{ opacity: memoryPhase !== 'test' || secondsLeft === 0 || memoryShownCount >= memoryLimit ? 0.4 : 1, borderColor: '#B39A63', color: '#CFB681', whiteSpace: 'nowrap' }}>التالي</button>
-            <bdi dir="ltr" style={{ color: '#CFB681', font: '400 clamp(18px, 2.5vh, 28px)/1 Arial, sans-serif' }}>
-              {memoryShownCount} / {memoryLimit}
-            </bdi>
-          </div>
+          {renderMemoryNavigation()}
 
         </div>
       )}
@@ -659,10 +684,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
               style={{ width: 'min(58vh, 80vw, 600px)', aspectRatio: '1', objectFit: 'contain', display: 'block', border: '1px solid #8A744B', borderRadius: 8 }} />
             <div dir="ltr" style={{ display: 'flex', alignItems: 'center', gap: 20, color: '#fff', font: '400 26px/1 Arial, sans-serif' }}>
               <span>{String(secondsLeft).padStart(2, '0')}</span>
-              <bdi style={{ color: '#CFB681' }}>{memoryShownCount} / {memoryLimit}</bdi>
-              <button type="button" disabled={memoryPhase !== 'test' || secondsLeft === 0 || memoryShownCount >= memoryLimit}
-                onClick={() => setMemoryShownCount(count => Math.min(memoryLimit, count + 1))}
-                style={{ background: '#171717', color: '#CFB681', border: '1px solid #B39A63', borderRadius: 6, padding: '6px 24px', font: '400 28px Lalezar, sans-serif', cursor: 'pointer' }}>التالي</button>
+              {renderMemoryNavigation()}
             </div>
           </div>
           <button type="button" aria-label="إغلاق الصورة" onClick={() => setMemoryOverlayOpen(false)}
