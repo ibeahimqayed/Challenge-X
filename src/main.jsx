@@ -460,6 +460,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const text = typeof entry === 'string' ? entry : entry?.question;
   const isCrossword = !!teamNames && Array.isArray(entry?.crossword);
   const isCollectibles = !!teamNames && Array.isArray(entry?.collectibleImages);
+  const isPictureQuestion = !!teamNames && typeof entry?.questionImage === 'string';
   const memoryLimit = Math.min({ 100: 6, 300: 9, 500: 12 }[question.points] || 0, memoryOrder.length);
   const memoryTesting = memoryPhase === 'test' || memoryPhase === 'finished';
   const memoryPreview = memoryShownCount > 0 ? entry?.images?.[memoryOrder[memoryShownCount - 1]] : undefined;
@@ -593,11 +594,24 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
         </button>
       )}
       <header className="question-header" style={isGuessCharacter ? { paddingTop: 12, transform: 'none', lineHeight: 1.15 } : undefined}>
-        <h1 id="question-heading" style={isGuessCharacter ? { fontSize: 'clamp(26px, 4vh, 48px)' } : undefined}>{isCrossword || isCollectibles ? text : isGuessCharacter ? 'الذاكرة' : question.image}</h1>
+        <h1 id="question-heading" style={isGuessCharacter ? { fontSize: 'clamp(26px, 4vh, 48px)' } : undefined}>{isCrossword || isCollectibles || isPictureQuestion ? text : isGuessCharacter ? 'الذاكرة' : question.image}</h1>
         <span className="question-value" style={isGuessCharacter ? { fontSize: 'clamp(20px, 3vh, 36px)' } : undefined}>{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
       <div className="question-content" aria-live="polite" style={isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : undefined}>
-        {isCollectibles ? (
+        {isPictureQuestion ? (
+          <div style={{ display: 'grid', justifyItems: 'center', gap: 12 }}>
+            <div style={{
+              width: 'min(55vh, 80vw, 580px)', aspectRatio: '1 / 1',
+              boxSizing: 'border-box', border: '2px solid #B39A63',
+              borderRadius: 0, background: '#111', overflow: 'hidden',
+              display: 'grid', placeItems: 'center',
+            }}>
+              <img src={entry.questionImage} alt="صورة خمن الشخصية" draggable={false}
+                style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', display: 'block' }} />
+            </div>
+            {showAnswer && entry.answer && <p>{entry.answer}</p>}
+          </div>
+        ) : isCollectibles ? (
           <div dir="ltr" style={{ display: 'grid', justifyItems: 'center', gap: 'clamp(8px, 1.4vh, 16px)', width: '100%' }}>
             {showAnswer ? entry.collectibleAnswers.map((item, index) => (
               <div key={index} style={{ width: 'min(380px, 70vw)', height: 'clamp(60px, 10vh, 108px)', padding: '6px 18px', boxSizing: 'border-box', display: 'grid', placeItems: 'center', background: '#f3f1eb', border: '1px solid #B39A63', borderRadius: 6 }}>
@@ -941,6 +955,10 @@ const teamQuestionBank = {
         { name: 'Death Note', logo: '/images/%D8%B4%D8%B9%D8%A7%D8%B1%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D9%86%D9%85%D9%8A/Death%20Note.png' },
         { name: 'Hunter x Hunter', logo: '/images/%D8%B4%D8%B9%D8%A7%D8%B1%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D9%86%D9%85%D9%8A/Hunter%20x%20Hunter.png' },
       ],
+    },
+    3: {
+      question: 'خمن الشخصية',
+      questionImage: '/images/' + encodeURIComponent('خمن-الشخصية3.png'),
     },
     4: {
       question: 'الحروف المتقاطعة',
