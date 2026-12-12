@@ -958,7 +958,7 @@ const teamQuestionBank = {
     },
     3: {
       question: 'خمن الشخصية',
-      questionImage: '/images/' + encodeURIComponent('خمن-الشخصية3.png'),
+      questionImage: '/images/' + encodeURIComponent('خمن الشخصية.png'),
     },
     4: {
       question: 'الحروف المتقاطعة',
