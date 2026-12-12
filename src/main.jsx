@@ -417,13 +417,18 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
     return () => { images.length = 0; };
   }, [isImageRound, imagePath]);
   const [showAnswer, setShowAnswer] = useState(false);
-  const [revealGuessImages, setRevealGuessImages] = useState(false);
+  const isGuessCharacter = !!teamNames && question.image === 'خمن الشخصية';
+  const [memoryPhase, setMemoryPhase] = useState('ready');
+  const [memoryOrder, setMemoryOrder] = useState([]);
+  const [memoryShownCount, setMemoryShownCount] = useState(0);
+  const revealGuessImages = memoryPhase === 'memorize';
+  const memoryClock = useRef({ phase: 'ready', remaining: 60000 });
   const [revealedLetters, setRevealedLetters] = useState([]);
   const [secondsLeft, setSecondsLeft] = useState(format.seconds);
   const remainingMs = useRef(format.seconds * 1000);
 
   useEffect(() => {
-    if (showAnswer) return;
+    if (showAnswer || isGuessCharacter) return;
     let deadline = performance.now() + remainingMs.current;
     function tick() {
       remainingMs.current = Math.max(0, deadline - performance.now());
@@ -446,13 +451,79 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       window.removeEventListener('keydown', resetTime);
       remainingMs.current = Math.max(0, deadline - performance.now());
     };
-  }, [showAnswer, format.seconds]);
+  }, [showAnswer, format.seconds, isGuessCharacter]);
   const baseEntry = teamNames ? question.teamEntry : questionBank[question.image]?.[question.index];
   const alternateEntry = alternateQuestionBank[question.image]?.[question.points];
   const entry = question.alternateMode && alternateEntry ? alternateEntry : baseEntry;
   const text = typeof entry === 'string' ? entry : entry?.question;
   const isCrossword = !!teamNames && Array.isArray(entry?.crossword);
-  const isGuessCharacter = !!teamNames && question.image === 'خمن الشخصية';
+  const memoryLimit = Math.min({ 100: 6, 300: 9, 500: 12 }[question.points] || 0, memoryOrder.length);
+  const memoryTesting = memoryPhase === 'test' || memoryPhase === 'finished';
+  const memoryPreview = memoryShownCount > 0 ? entry?.images?.[memoryOrder[memoryShownCount - 1]] : undefined;
+
+  function startMemoryTest() {
+    setSecondsLeft(60);
+    setMemoryPhase('test');
+  }
+
+  function toggleMemoryImages() {
+    if (memoryPhase === 'memorize') {
+      startMemoryTest();
+    } else if (memoryPhase === 'ready') {
+      const order = (entry?.images || []).map((_, index) => index);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      setMemoryOrder(order);
+      setMemoryShownCount(0);
+      setSecondsLeft(30);
+      setMemoryPhase('memorize');
+    }
+  }
+
+  useEffect(() => {
+    if (!isGuessCharacter || showAnswer || (memoryPhase !== 'memorize' && memoryPhase !== 'test')) return;
+    const duration = memoryPhase === 'memorize' ? 30000 : 60000;
+    if (memoryClock.current.phase !== memoryPhase) {
+      memoryClock.current = { phase: memoryPhase, remaining: duration };
+    }
+    let deadline = performance.now() + memoryClock.current.remaining;
+    function tick() {
+      const remaining = Math.max(0, deadline - performance.now());
+      memoryClock.current.remaining = remaining;
+      if (remaining <= 0) {
+        window.clearInterval(timer);
+        if (memoryPhase === 'memorize') {
+          setSecondsLeft(60);
+          setMemoryPhase('test');
+        } else {
+          setSecondsLeft(0);
+          setMemoryPhase('finished');
+        }
+      } else {
+        setSecondsLeft(Math.ceil(remaining / 1000));
+      }
+    }
+    function resetTime(event) {
+      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if (event.code !== 'KeyT' && event.key?.toLowerCase() !== 't') return;
+      event.preventDefault();
+      deadline = performance.now() + duration;
+      memoryClock.current.remaining = duration;
+      setSecondsLeft(duration / 1000);
+    }
+    const timer = window.setInterval(tick, 100);
+    window.addEventListener('keydown', resetTime);
+    tick();
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('keydown', resetTime);
+      memoryClock.current.remaining = Math.max(0, deadline - performance.now());
+    };
+  }, [isGuessCharacter, memoryPhase, showAnswer]);
+
   const answer = isImageRound ? undefined : (typeof entry === 'object' && entry !== null ? entry.answer : undefined);
   function goBack() {
     if (isImageRound) onClose();
@@ -478,9 +549,10 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       {isGuessCharacter && (
         <button className="question-mode-toggle" type="button" role="switch"
           aria-checked={revealGuessImages} aria-label="إظهار صور الذاكرة"
-          title={revealGuessImages ? 'إخفاء الصور' : 'إظهار الصور'}
+          title={memoryTesting ? 'بدأ اختبار الذاكرة' : revealGuessImages ? 'إنهاء الحفظ وبدء الاختبار' : 'بدء حفظ الصور لمدة 30 ثانية'}
+          disabled={memoryTesting || showAnswer}
           style={{ position: 'absolute', top: 16, bottom: 'auto', left: 'auto', right: 'auto', insetInlineEnd: 16, transform: 'none', zIndex: 30 }}
-          onClick={() => setRevealGuessImages(value => !value)}>
+          onClick={toggleMemoryImages}>
           <span className="question-mode-track" aria-hidden="true"><span /></span>
         </button>
       )}
@@ -545,6 +617,31 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'} style={isGuessCharacter ? { fontSize: 'calc(clamp(48px, 8vh, 88px) + 16px)', height: 'clamp(48px, 8vh, 88px)', minHeight: 0, transform: 'translateY(8px)' } : isCrossword ? { fontSize: 'clamp(48px, 8vh, 88px)', minHeight: 0 } : undefined}>
           <span>{String(secondsLeft).padStart(2, '0')}</span>
           {secondsLeft === 0 && <small>انتهى الوقت</small>}
+        </div>
+      )}
+      {isGuessCharacter && memoryTesting && !showAnswer && (
+        <div dir="ltr" style={{
+          position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)',
+          display: 'flex', alignItems: 'center', gap: 'clamp(8px, 1vw, 18px)',
+          zIndex: 2,
+        }}>
+          <div dir="rtl" style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
+            <button type="button" disabled={memoryPhase !== 'test' || secondsLeft === 0 || memoryShownCount >= memoryLimit}
+              onClick={() => setMemoryShownCount(count => Math.min(memoryLimit, count + 1))}
+              style={{ opacity: memoryPhase !== 'test' || secondsLeft === 0 || memoryShownCount >= memoryLimit ? 0.4 : 1, borderColor: '#B39A63', color: '#CFB681', whiteSpace: 'nowrap' }}>التالي</button>
+            <bdi dir="ltr" style={{ color: '#CFB681', font: '400 clamp(18px, 2.5vh, 28px)/1 Arial, sans-serif' }}>
+              {memoryShownCount} / {memoryLimit}
+            </bdi>
+          </div>
+          <div aria-label="الصورة المختارة للاختبار" style={{
+            width: 'clamp(72px, 13vh, 144px)', aspectRatio: '1', overflow: 'hidden',
+            border: '1px solid #8A744B', borderRadius: 6, background: '#181916',
+            display: 'grid', placeItems: 'center', boxSizing: 'border-box',
+          }}>
+            {memoryPreview ? <img src={memoryPreview} alt="الصورة المطلوب تذكر موقعها" draggable={false}
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+              : <span style={{ color: '#CFB681', font: '400 clamp(28px, 5vh, 54px)/1 Arial, sans-serif' }}>?</span>}
+          </div>
         </div>
       )}
         {showAnswer ? (
