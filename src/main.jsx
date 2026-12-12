@@ -749,6 +749,26 @@ const teamQuestionBank = {
       answer: 'غون',
       images: Array.from({ length: 10 }, (_, index) => `/images/Gon/${index + 1}.png`),
     },
+    1: {
+      question: 'خمن الشخصية',
+      answer: 'نزيكو',
+      images: Array.from({ length: 10 }, (_, index) => `/images/Nezuko/${index + 1}.png`),
+    },
+    2: {
+      question: 'خمن الشخصية',
+      answer: 'نيمايا',
+      images: Array.from({ length: 14 }, (_, index) => `/images/Nemea/${index + 1}.png`),
+    },
+    3: {
+      question: 'خمن الشخصية',
+      answer: 'فيجيتا',
+      images: Array.from({ length: 14 }, (_, index) => `/images/Vegeta/${index + 1}.png`),
+    },
+    4: {
+      question: 'خمن الشخصية',
+      answer: 'أول مايت',
+      images: Array.from({ length: 20 }, (_, index) => `/images/All%20Might/${index + 1}.png`),
+    },
   },
   'ون فور ال': {
     4: {
