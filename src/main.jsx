@@ -352,7 +352,7 @@ const guessCharacterLayouts = {
   500: { rows: [7, 6, 7], size: 230 },
 };
 
-function GuessCharacterGrid({ points, images = [] }) {
+function GuessCharacterGrid({ points, images = [], revealImages = false }) {
   const layout = guessCharacterLayouts[points] || guessCharacterLayouts[100];
   const columns = Math.max(...layout.rows);
   const rowCount = layout.rows.length;
@@ -371,15 +371,15 @@ function GuessCharacterGrid({ points, images = [] }) {
             {Array.from({ length: count }, () => {
               const index = nextIndex++;
               return (
-                <div key={index} aria-label={'الصورة ' + (index + 1)} style={{
+                <div key={index} aria-label={(revealImages && images[index] ? 'الصورة ' : 'صورة مخفية ') + (index + 1)} style={{
                   width: 'var(--guess-cell)', height: 'var(--guess-cell)',
                   position: 'relative', boxSizing: 'border-box', overflow: 'hidden',
                   display: 'grid', placeItems: 'center', borderRadius: 6,
                   border: '1px solid #77849A', background: '#DDE0E4',
                   color: '#fff', font: '400 clamp(18px, 3vh, 34px)/1 Arial, sans-serif',
                 }}>
-                  {images[index] ? <img src={images[index]} alt={'الصورة ' + (index + 1)}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : index + 1}
+                  {revealImages && images[index] ? <img src={images[index]} alt={'الصورة ' + (index + 1)}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : <span style={{ fontSize: 'clamp(32px, 6vh, 64px)', color: '#fff' }}>?</span>}
                 </div>
               );
             })}
@@ -405,6 +405,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
     return () => { images.length = 0; };
   }, [isImageRound, imagePath]);
   const [showAnswer, setShowAnswer] = useState(false);
+  const [revealGuessImages, setRevealGuessImages] = useState(false);
   const [revealedLetters, setRevealedLetters] = useState([]);
   const [secondsLeft, setSecondsLeft] = useState(format.seconds);
   const remainingMs = useRef(format.seconds * 1000);
@@ -462,13 +463,22 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           <path d="M6 6L18 18M18 6L6 18" />
         </svg>
       </button>
+      {isGuessCharacter && (
+        <button className="question-mode-toggle" type="button" role="switch"
+          aria-checked={revealGuessImages} aria-label="إظهار صور خمن الشخصية"
+          title={revealGuessImages ? 'إخفاء الصور' : 'إظهار الصور'}
+          style={{ position: 'absolute', top: 16, bottom: 'auto', left: 'auto', right: 'auto', insetInlineEnd: 16, transform: 'none', zIndex: 30 }}
+          onClick={() => setRevealGuessImages(value => !value)}>
+          <span className="question-mode-track" aria-hidden="true"><span /></span>
+        </button>
+      )}
       <header className="question-header" style={isGuessCharacter ? { paddingTop: 12, transform: 'none', lineHeight: 1.15 } : undefined}>
         <h1 id="question-heading" style={isGuessCharacter ? { fontSize: 'clamp(26px, 4vh, 48px)' } : undefined}>{isCrossword ? text : question.image}</h1>
         <span className="question-value" style={isGuessCharacter ? { fontSize: 'clamp(20px, 3vh, 36px)' } : undefined}>{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
       <div className="question-content" aria-live="polite" style={isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : undefined}>
         {isGuessCharacter ? (
-          <GuessCharacterGrid points={question.points} images={entry?.images || []} />
+          <GuessCharacterGrid points={question.points} images={entry?.images || []} revealImages={revealGuessImages} />
         ) : isCrossword ? (
           <div className="crossword-layout" dir="ltr">
             <div className="crossword-main-grid">
