@@ -596,7 +596,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           <span className="question-mode-track" aria-hidden="true"><span /></span>
         </button>
       )}
-      <header className="question-header" style={(isGuessCharacter || isPictureQuestion || isOneForAllVisual) ? { paddingTop: 12, transform: 'none', lineHeight: 1.15 } : undefined}>
+      <header className="question-header" style={teamNames ? { paddingTop: 12, transform: 'translateY(16px)', lineHeight: 1.15 } : undefined}>
         <h1 id="question-heading" style={teamNames ? { fontSize: '42px' } : undefined}>{isCrossword || isCollectibles || isPictureQuestion ? text : isGuessCharacter ? 'الذاكرة' : question.image}</h1>
         <span className="question-value" style={teamNames ? { fontSize: '42px' } : undefined}>{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
