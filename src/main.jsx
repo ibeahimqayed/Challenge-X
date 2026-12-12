@@ -570,7 +570,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   return (
     <section className={'question-screen' + (showAnswer ? ' answer-screen' : '') + (question.alternateMode ? ' alternate-question-mode' : '') + (isImageRound && !showAnswer ? ' image-question-screen' : '')}
       role="dialog" aria-modal="true" aria-labelledby="question-heading"
-      style={{ '--theme-color': question.color, ...((isCrossword || isGuessCharacter) ? { gridTemplateRows: 'auto minmax(0, 1fr) clamp(136px, 17vh, 176px)', padding: '0 clamp(12px, 3vw, 48px)', gap: 4 } : {}) }}
+      style={{ '--theme-color': question.color, ...(isPictureQuestion ? { gridTemplateRows: 'auto minmax(0, 1fr) auto', padding: '0 clamp(12px, 3vw, 48px)', gap: 8, overflow: 'hidden', overscrollBehavior: 'none' } : (isCrossword || isGuessCharacter) ? { gridTemplateRows: 'auto minmax(0, 1fr) clamp(136px, 17vh, 176px)', padding: '0 clamp(12px, 3vw, 48px)', gap: 4 } : {}) }}
       onKeyDown={e => {
         if (e.key === 'Escape') { if (collectibleOverlay !== null) setCollectibleOverlay(null); else if (memoryOverlayOpen) setMemoryOverlayOpen(false); else goBack(); }
         if (isImageRound && !showAnswer && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
@@ -593,15 +593,15 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           <span className="question-mode-track" aria-hidden="true"><span /></span>
         </button>
       )}
-      <header className="question-header" style={isGuessCharacter ? { paddingTop: 12, transform: 'none', lineHeight: 1.15 } : undefined}>
+      <header className="question-header" style={(isGuessCharacter || isPictureQuestion) ? { paddingTop: 12, transform: 'none', lineHeight: 1.15 } : undefined}>
         <h1 id="question-heading" style={isGuessCharacter ? { fontSize: 'clamp(26px, 4vh, 48px)' } : undefined}>{isCrossword || isCollectibles || isPictureQuestion ? text : isGuessCharacter ? 'الذاكرة' : question.image}</h1>
         <span className="question-value" style={isGuessCharacter ? { fontSize: 'clamp(20px, 3vh, 36px)' } : undefined}>{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
-      <div className="question-content" aria-live="polite" style={isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : undefined}>
+      <div className="question-content" aria-live="polite" style={isPictureQuestion ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : undefined}>
         {isPictureQuestion ? (
           <div style={{ display: 'grid', justifyItems: 'center', gap: 12 }}>
             <div style={{
-              width: 'min(55vh, 80vw, 580px)', aspectRatio: '1 / 1',
+              width: 'min(55vh, 80vw, 580px, 100cqw, calc(100cqh - 2px))', aspectRatio: '1 / 1',
               boxSizing: 'border-box', border: '2px solid #B39A63',
               borderRadius: 0, background: '#111', overflow: 'hidden',
               display: 'grid', placeItems: 'center',
@@ -672,7 +672,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           showAnswer ? <p>{answer || 'لم تُضف الإجابة بعد'}</p> : <SingleLineQuestion>{text || 'لم يُضف نص السؤال بعد'}</SingleLineQuestion>
         )}
       </div>
-      <div className="question-actions" style={(isCrossword || isGuessCharacter) ? { paddingBottom: 16, gridTemplateRows: showAnswer ? undefined : 'auto auto', alignSelf: 'end', gap: 6 } : undefined}>
+      <div className="question-actions" style={(isCrossword || isGuessCharacter || isPictureQuestion) ? { paddingBottom: 16, gridTemplateRows: showAnswer ? undefined : 'auto auto', alignSelf: 'end', gap: 6 } : undefined}>
       {!showAnswer && (
         <div className={'question-timer' + (secondsLeft <= 10 ? ' question-timer--urgent' : '')}
           role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'} style={isGuessCharacter ? { fontSize: 'calc(clamp(48px, 8vh, 88px) + 16px)', height: 'clamp(48px, 8vh, 88px)', minHeight: 0, transform: 'translateY(8px)' } : isCrossword ? { fontSize: 'clamp(48px, 8vh, 88px)', minHeight: 0 } : undefined}>
