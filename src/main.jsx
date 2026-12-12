@@ -423,6 +423,8 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const [memoryShownCount, setMemoryShownCount] = useState(0);
   const [memoryOverlayOpen, setMemoryOverlayOpen] = useState(false);
   const [collectibleOverlay, setCollectibleOverlay] = useState(null);
+  const [pictureOverlayOpen, setPictureOverlayOpen] = useState(false);
+  const pictureTriggerRef = useRef(null);
   const revealGuessImages = memoryPhase === 'memorize';
   const memoryClock = useRef({ phase: 'ready', remaining: 60000 });
   const [revealedLetters, setRevealedLetters] = useState([]);
@@ -565,6 +567,10 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   }, [isGuessCharacter, memoryPhase, showAnswer]);
 
   const answer = isImageRound ? undefined : (typeof entry === 'object' && entry !== null ? entry.answer : undefined);
+  function closePictureOverlay() {
+    setPictureOverlayOpen(false);
+    pictureTriggerRef.current?.focus();
+  }
   function goBack() {
     if (isImageRound) onClose();
     else if (showAnswer) setShowAnswer(false);
@@ -575,7 +581,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       role="dialog" aria-modal="true" aria-labelledby="question-heading"
       style={{ '--theme-color': question.color, ...(isOneForAll ? { gridTemplateRows: isOneForAllVisual ? 'auto minmax(0, 1fr) ' + oneForAllFooter : 'minmax(0, 1fr) auto ' + oneForAllFooter, overflow: 'hidden', overscrollBehavior: 'none' } : isPictureQuestion ? { gridTemplateRows: 'auto minmax(0, 1fr) auto', padding: '0 clamp(12px, 3vw, 48px)', gap: 8, overflow: 'hidden', overscrollBehavior: 'none' } : (isCrossword || isGuessCharacter) ? { gridTemplateRows: 'auto minmax(0, 1fr) clamp(136px, 17vh, 176px)', padding: '0 clamp(12px, 3vw, 48px)', gap: 4 } : {}) }}
       onKeyDown={e => {
-        if (e.key === 'Escape') { if (collectibleOverlay !== null) setCollectibleOverlay(null); else if (memoryOverlayOpen) setMemoryOverlayOpen(false); else goBack(); }
+        if (e.key === 'Escape') { if (pictureOverlayOpen) { e.preventDefault(); e.stopPropagation(); closePictureOverlay(); } else if (collectibleOverlay !== null) setCollectibleOverlay(null); else if (memoryOverlayOpen) setMemoryOverlayOpen(false); else goBack(); }
         if (isImageRound && !showAnswer && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
           e.preventDefault();
           setImageIndex(previous => Math.max(1, Math.min(10, previous + (e.key === 'ArrowRight' ? 1 : -1))));
@@ -622,15 +628,15 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
             </div>
           ) : (
           <div style={{ display: 'grid', justifyItems: 'center', gap: 12 }}>
-            <div style={{
+            <button type="button" ref={pictureTriggerRef} aria-label="تكبير صورة خمن الشخصية" onClick={() => setPictureOverlayOpen(true)} style={{
               width: 'min(55vh, 80vw, 580px, 100cqw, calc(100cqh - 2px))', aspectRatio: '1 / 1',
               boxSizing: 'border-box', border: '2px solid #B39A63',
               borderRadius: 0, background: '#111', overflow: 'hidden',
-              display: 'grid', placeItems: 'center',
+              display: 'grid', placeItems: 'center', padding: 0, cursor: 'zoom-in',
             }}>
               <img src={entry.questionImage} alt="صورة خمن الشخصية" draggable={false}
                 style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', display: 'block' }} />
-            </div>
+            </button>
             {showAnswer && entry.answer && <p>{entry.answer}</p>}
           </div>
           )
@@ -726,6 +732,15 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           <button className="show-answer" type="button" style={isGuessCharacter ? { justifySelf: 'left' } : undefined} onClick={() => setShowAnswer(true)}>الإجابة الصحيحة</button>
         )}
       </div>
+      {isPictureQuestion && pictureOverlayOpen && (
+        <div role="dialog" aria-modal="true" aria-label="صورة خمن الشخصية المكبرة" onClick={closePictureOverlay}
+          style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.82)', display: 'grid', placeItems: 'center' }}>
+          <img src={entry.questionImage} alt="صورة خمن الشخصية" draggable={false} onClick={event => event.stopPropagation()}
+            style={{ width: 'min(85vh, 90vw)', height: 'min(85vh, 90vw)', objectFit: 'contain', display: 'block', border: '1px solid #B39A63', background: '#111' }} />
+          <button type="button" autoFocus aria-label="إغلاق الصورة" onClick={event => { event.stopPropagation(); closePictureOverlay(); }}
+            style={{ position: 'absolute', top: 16, right: 16, background: '#171717', color: '#fff', border: '1px solid #B39A63', borderRadius: 6, width: 40, height: 40, fontSize: 26, cursor: 'pointer' }}>×</button>
+        </div>
+      )}
       {isCollectibles && collectibleOverlay !== null && !showAnswer && (
         <div role="dialog" aria-modal="true" aria-label={'مقتنيات ' + (collectibleOverlay + 1)} onClick={() => setCollectibleOverlay(null)}
           style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.82)', display: 'grid', placeItems: 'center' }}>
