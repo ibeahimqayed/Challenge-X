@@ -422,6 +422,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const [memoryOrder, setMemoryOrder] = useState([]);
   const [memoryShownCount, setMemoryShownCount] = useState(0);
   const [memoryOverlayOpen, setMemoryOverlayOpen] = useState(false);
+  const [collectibleOverlay, setCollectibleOverlay] = useState(null);
   const revealGuessImages = memoryPhase === 'memorize';
   const memoryClock = useRef({ phase: 'ready', remaining: 60000 });
   const [revealedLetters, setRevealedLetters] = useState([]);
@@ -458,6 +459,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const entry = question.alternateMode && alternateEntry ? alternateEntry : baseEntry;
   const text = typeof entry === 'string' ? entry : entry?.question;
   const isCrossword = !!teamNames && Array.isArray(entry?.crossword);
+  const isCollectibles = !!teamNames && Array.isArray(entry?.collectibleImages);
   const memoryLimit = Math.min({ 100: 6, 300: 9, 500: 12 }[question.points] || 0, memoryOrder.length);
   const memoryTesting = memoryPhase === 'test' || memoryPhase === 'finished';
   const memoryPreview = memoryShownCount > 0 ? entry?.images?.[memoryOrder[memoryShownCount - 1]] : undefined;
@@ -569,7 +571,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       role="dialog" aria-modal="true" aria-labelledby="question-heading"
       style={{ '--theme-color': question.color, ...((isCrossword || isGuessCharacter) ? { gridTemplateRows: 'auto minmax(0, 1fr) clamp(136px, 17vh, 176px)', padding: '0 clamp(12px, 3vw, 48px)', gap: 4 } : {}) }}
       onKeyDown={e => {
-        if (e.key === 'Escape') { if (memoryOverlayOpen) setMemoryOverlayOpen(false); else goBack(); }
+        if (e.key === 'Escape') { if (collectibleOverlay !== null) setCollectibleOverlay(null); else if (memoryOverlayOpen) setMemoryOverlayOpen(false); else goBack(); }
         if (isImageRound && !showAnswer && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
           e.preventDefault();
           setImageIndex(previous => Math.max(1, Math.min(10, previous + (e.key === 'ArrowRight' ? 1 : -1))));
@@ -591,11 +593,22 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
         </button>
       )}
       <header className="question-header" style={isGuessCharacter ? { paddingTop: 12, transform: 'none', lineHeight: 1.15 } : undefined}>
-        <h1 id="question-heading" style={isGuessCharacter ? { fontSize: 'clamp(26px, 4vh, 48px)' } : undefined}>{isCrossword ? text : isGuessCharacter ? 'الذاكرة' : question.image}</h1>
+        <h1 id="question-heading" style={isGuessCharacter ? { fontSize: 'clamp(26px, 4vh, 48px)' } : undefined}>{isCrossword || isCollectibles ? text : isGuessCharacter ? 'الذاكرة' : question.image}</h1>
         <span className="question-value" style={isGuessCharacter ? { fontSize: 'clamp(20px, 3vh, 36px)' } : undefined}>{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
       <div className="question-content" aria-live="polite" style={isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : undefined}>
-        {isGuessCharacter ? (
+        {isCollectibles ? (
+          <div dir="ltr" style={{ display: 'grid', justifyItems: 'center', gap: 'clamp(8px, 1.4vh, 16px)', width: '100%' }}>
+            {showAnswer ? entry.collectibleAnswers.map((item, index) => (
+              <div key={index} style={{ width: 'min(380px, 70vw)', height: 'clamp(60px, 10vh, 108px)', padding: '6px 18px', boxSizing: 'border-box', display: 'grid', placeItems: 'center', background: '#f3f1eb', border: '1px solid #B39A63', borderRadius: 6 }}>
+                <img src={item.logo} alt={item.name} style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', display: 'block' }} />
+              </div>
+            )) : entry.collectibleImages.map((src, index) => (
+              <button key={index} type="button" aria-label={'فتح الصورة ' + (index + 1)} onClick={() => setCollectibleOverlay(index)}
+                style={{ width: 'clamp(64px, 10vh, 108px)', aspectRatio: '1', padding: 0, display: 'grid', placeItems: 'center', border: '1px solid #B39A63', borderRadius: 6, background: 'linear-gradient(145deg, #252521, #111210)', color: '#CFB681', font: '400 clamp(24px, 4vh, 44px)/1 Arial, sans-serif', cursor: 'pointer' }}>{index + 1}</button>
+            ))}
+          </div>
+        ) : isGuessCharacter ? (
           <GuessCharacterGrid points={question.points} images={entry?.images || []} revealImages={revealGuessImages || showAnswer} />
         ) : isCrossword ? (
           <div className="crossword-layout" dir="ltr">
@@ -676,6 +689,15 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           <button className="show-answer" type="button" style={isGuessCharacter ? { justifySelf: 'left' } : undefined} onClick={() => setShowAnswer(true)}>الإجابة الصحيحة</button>
         )}
       </div>
+      {isCollectibles && collectibleOverlay !== null && !showAnswer && (
+        <div role="dialog" aria-modal="true" aria-label={'مقتنيات ' + (collectibleOverlay + 1)} onClick={() => setCollectibleOverlay(null)}
+          style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.82)', display: 'grid', placeItems: 'center' }}>
+          <img src={entry.collectibleImages[collectibleOverlay]} alt={'مقتنيات ' + (collectibleOverlay + 1)} draggable={false} onClick={event => event.stopPropagation()}
+            style={{ width: 'min(74vh, 85vw, 760px)', height: 'min(74vh, 85vw, 760px)', objectFit: 'contain', display: 'block', border: '1px solid #B39A63', borderRadius: 8, background: '#111' }} />
+          <button type="button" aria-label="إغلاق الصورة" onClick={() => setCollectibleOverlay(null)}
+            style={{ position: 'absolute', top: 16, right: 16, background: '#171717', color: '#fff', border: '1px solid #B39A63', borderRadius: 6, width: 40, height: 40, fontSize: 26, cursor: 'pointer' }}>×</button>
+        </div>
+      )}
       {isGuessCharacter && memoryTesting && memoryOverlayOpen && memoryPreview && !showAnswer && (
         <div role="dialog" aria-modal="true" aria-label="الصورة المختارة للاختبار" onClick={() => setMemoryOverlayOpen(false)}
           style={{ position: 'fixed', inset: 0, zIndex: 40, background: 'rgba(0,0,0,0.82)', display: 'grid', placeItems: 'center' }}>
@@ -909,6 +931,16 @@ const teamQuestionBank = {
     1: {
       question: 'ما قدرة جهة الغرب في بانكاي ياماموتو؟',
       answer: 'تغليف جسده بالنيران',
+    },
+    2: {
+      question: 'مقتنيات',
+      collectibleImages: Array.from({ length: 4 }, (_, index) => '/images/' + encodeURIComponent('مقتنيات') + '/' + (index + 1) + '.png'),
+      collectibleAnswers: [
+        { name: 'Attack on Titan', logo: 'https://upload.wikimedia.org/wikipedia/commons/0/0f/Attack_on_Titan_anime_%28international%29_logo.svg' },
+        { name: 'Demon Slayer', logo: 'https://upload.wikimedia.org/wikipedia/commons/f/fc/Demon_Slayer_logo.svg' },
+        { name: 'Death Note', logo: 'https://upload.wikimedia.org/wikipedia/commons/4/47/Death_Note_logo.svg' },
+        { name: 'Hunter x Hunter', logo: 'https://upload.wikimedia.org/wikipedia/commons/7/79/Hunter_x_Hunter_logo.svg' },
+      ],
     },
     4: {
       question: 'الحروف المتقاطعة',
