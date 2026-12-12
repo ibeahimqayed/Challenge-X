@@ -721,6 +721,13 @@ function membersForTeam(index, swapped = false) {
   return teams[swapped ? 1 - index : index].members;
 }
 const teamQuestionBank = {
+  'خمن الشخصية': {
+    0: {
+      question: 'خمن الشخصية',
+      answer: 'غون',
+      images: Array.from({ length: 10 }, (_, index) => `/images/Gon/${index + 1}.png`),
+    },
+  },
   'ون فور ال': {
     4: {
       question: 'الحروف المتقاطعة',
