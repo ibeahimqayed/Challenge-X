@@ -980,8 +980,8 @@ const teamQuestionBank = {
       question: 'خمن الشخصية',
       questionImage: '/images/' + encodeURIComponent('خمن الشخصية.png'),
       pictureAnswers: [
-        { name: 'عملاق العربة', image: '/images/' + encodeURIComponent('عملاق العربة.png') },
-        { name: 'زازان', image: '/images/' + encodeURIComponent('زازان.png') },
+        { name: 'عملاق العربة', image: '/images/' + encodeURIComponent('خمن الشخصية') + '/' + encodeURIComponent('عملاق العربة.png') },
+        { name: 'زازان', image: '/images/' + encodeURIComponent('خمن الشخصية') + '/' + encodeURIComponent('زازان.png') },
       ],
     },
     4: {
