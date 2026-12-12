@@ -477,7 +477,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       </button>
       {isGuessCharacter && (
         <button className="question-mode-toggle" type="button" role="switch"
-          aria-checked={revealGuessImages} aria-label="إظهار صور خمن الشخصية"
+          aria-checked={revealGuessImages} aria-label="إظهار صور الذاكرة"
           title={revealGuessImages ? 'إخفاء الصور' : 'إظهار الصور'}
           style={{ position: 'absolute', top: 16, bottom: 'auto', left: 'auto', right: 'auto', insetInlineEnd: 16, transform: 'none', zIndex: 30 }}
           onClick={() => setRevealGuessImages(value => !value)}>
@@ -485,7 +485,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
         </button>
       )}
       <header className="question-header" style={isGuessCharacter ? { paddingTop: 12, transform: 'none', lineHeight: 1.15 } : undefined}>
-        <h1 id="question-heading" style={isGuessCharacter ? { fontSize: 'clamp(26px, 4vh, 48px)' } : undefined}>{isCrossword ? text : question.image}</h1>
+        <h1 id="question-heading" style={isGuessCharacter ? { fontSize: 'clamp(26px, 4vh, 48px)' } : undefined}>{isCrossword ? text : isGuessCharacter ? 'الذاكرة' : question.image}</h1>
         <span className="question-value" style={isGuessCharacter ? { fontSize: 'clamp(20px, 3vh, 36px)' } : undefined}>{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
       <div className="question-content" aria-live="polite" style={isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : undefined}>
@@ -745,27 +745,27 @@ function membersForTeam(index, swapped = false) {
 const teamQuestionBank = {
   'خمن الشخصية': {
     0: {
-      question: 'خمن الشخصية',
+      question: 'الذاكرة',
       answer: 'غون',
       images: Array.from({ length: 10 }, (_, index) => `/images/Gon/${index + 1}.png`),
     },
     1: {
-      question: 'خمن الشخصية',
+      question: 'الذاكرة',
       answer: 'نزيكو',
       images: Array.from({ length: 10 }, (_, index) => `/images/Nezuko/${index + 1}.png`),
     },
     2: {
-      question: 'خمن الشخصية',
+      question: 'الذاكرة',
       answer: 'نيمايا',
       images: Array.from({ length: 14 }, (_, index) => `/images/Nemea/${index + 1}.png`),
     },
     3: {
-      question: 'خمن الشخصية',
+      question: 'الذاكرة',
       answer: 'فيجيتا',
       images: Array.from({ length: 14 }, (_, index) => `/images/Vegeta/${index + 1}.png`),
     },
     4: {
-      question: 'خمن الشخصية',
+      question: 'الذاكرة',
       answer: 'أول مايت',
       images: Array.from({ length: 20 }, (_, index) => `/images/All%20Might/${index + 1}.png`),
     },
@@ -1138,7 +1138,7 @@ function TeamSection({ onContinue }) {
         <div className="team-category-board">
           {teamCategories.map(category => (
             <section key={category} className="team-category">
-              <h2>{category}</h2>
+              <h2>{category === 'خمن الشخصية' ? 'الذاكرة' : category}</h2>
               <div className="team-question-grid">
                 {teamValuesFor(category).length === 4 && (
                   <button type="button" className="team-question-tile team-question-tile--unavailable"
