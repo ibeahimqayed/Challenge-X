@@ -318,12 +318,12 @@ function SingleLineQuestion({ children, className = '' }) {
   return <p ref={lineRef} className={'single-line-question ' + className}><span ref={textRef}>{children}</span></p>;
 }
 
-function CrosswordGrid({ letters, revealed, onReveal, showAnswer }) {
+function CrosswordGrid({ letters, revealed, onReveal, showAnswer, cellSize }) {
   return (
     <div dir="ltr" aria-label="شبكة الحروف المتقاطعة" style={{
       display: 'grid', gridTemplateColumns: 'repeat(3, var(--crossword-cell))',
       gridAutoRows: 'var(--crossword-cell)', gap: 4, justifyContent: 'center',
-      '--crossword-cell': 'min(11vh, 24vw, 112px)',
+      '--crossword-cell': cellSize || 'min(11vh, 24vw, 112px)',
     }}>
       {letters.map((letter, index) => {
         const open = showAnswer || revealed.includes(index);
@@ -461,6 +461,9 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const isCrossword = !!teamNames && Array.isArray(entry?.crossword);
   const isCollectibles = !!teamNames && Array.isArray(entry?.collectibleImages);
   const isPictureQuestion = !!teamNames && typeof entry?.questionImage === 'string';
+  const isOneForAll = !!teamNames && question.image === 'ون فور ال';
+  const isOneForAllVisual = isOneForAll && (isPictureQuestion || isCollectibles || isCrossword);
+  const oneForAllFooter = showAnswer ? 'auto' : 'max(var(--question-edge-space), calc(50vh - 48px))';
   const memoryLimit = Math.min({ 100: 6, 300: 9, 500: 12 }[question.points] || 0, memoryOrder.length);
   const memoryTesting = memoryPhase === 'test' || memoryPhase === 'finished';
   const memoryPreview = memoryShownCount > 0 ? entry?.images?.[memoryOrder[memoryShownCount - 1]] : undefined;
@@ -570,7 +573,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   return (
     <section className={'question-screen' + (showAnswer ? ' answer-screen' : '') + (question.alternateMode ? ' alternate-question-mode' : '') + (isImageRound && !showAnswer ? ' image-question-screen' : '')}
       role="dialog" aria-modal="true" aria-labelledby="question-heading"
-      style={{ '--theme-color': question.color, ...(isPictureQuestion ? { gridTemplateRows: 'auto minmax(0, 1fr) auto', padding: '0 clamp(12px, 3vw, 48px)', gap: 8, overflow: 'hidden', overscrollBehavior: 'none' } : (isCrossword || isGuessCharacter) ? { gridTemplateRows: 'auto minmax(0, 1fr) clamp(136px, 17vh, 176px)', padding: '0 clamp(12px, 3vw, 48px)', gap: 4 } : {}) }}
+      style={{ '--theme-color': question.color, ...(isOneForAll ? { gridTemplateRows: isOneForAllVisual ? 'auto minmax(0, 1fr) ' + oneForAllFooter : 'minmax(0, 1fr) auto ' + oneForAllFooter, overflow: 'hidden', overscrollBehavior: 'none' } : isPictureQuestion ? { gridTemplateRows: 'auto minmax(0, 1fr) auto', padding: '0 clamp(12px, 3vw, 48px)', gap: 8, overflow: 'hidden', overscrollBehavior: 'none' } : (isCrossword || isGuessCharacter) ? { gridTemplateRows: 'auto minmax(0, 1fr) clamp(136px, 17vh, 176px)', padding: '0 clamp(12px, 3vw, 48px)', gap: 4 } : {}) }}
       onKeyDown={e => {
         if (e.key === 'Escape') { if (collectibleOverlay !== null) setCollectibleOverlay(null); else if (memoryOverlayOpen) setMemoryOverlayOpen(false); else goBack(); }
         if (isImageRound && !showAnswer && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
@@ -593,11 +596,11 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           <span className="question-mode-track" aria-hidden="true"><span /></span>
         </button>
       )}
-      <header className="question-header" style={(isGuessCharacter || isPictureQuestion) ? { paddingTop: 12, transform: 'none', lineHeight: 1.15 } : undefined}>
+      <header className="question-header" style={(isGuessCharacter || isPictureQuestion || isOneForAllVisual) ? { paddingTop: 12, transform: 'none', lineHeight: 1.15 } : undefined}>
         <h1 id="question-heading" style={isGuessCharacter ? { fontSize: 'clamp(26px, 4vh, 48px)' } : undefined}>{isCrossword || isCollectibles || isPictureQuestion ? text : isGuessCharacter ? 'الذاكرة' : question.image}</h1>
         <span className="question-value" style={isGuessCharacter ? { fontSize: 'clamp(20px, 3vh, 36px)' } : undefined}>{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
-      <div className="question-content" aria-live="polite" style={isPictureQuestion ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : undefined}>
+      <div className="question-content" aria-live="polite" style={(isPictureQuestion || isOneForAllVisual) ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : undefined}>
         {isPictureQuestion ? (
           showAnswer && Array.isArray(entry.pictureAnswers) ? (
             <div dir="rtl" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignItems: 'start', justifyItems: 'center', gap: 'clamp(16px, 4vw, 64px)', width: 'max-content', maxWidth: '100%' }}>
@@ -634,20 +637,20 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
         ) : isCollectibles ? (
           <div dir="ltr" style={{ display: 'grid', justifyItems: 'center', gap: 'clamp(8px, 1.4vh, 16px)', width: '100%' }}>
             {showAnswer ? entry.collectibleAnswers.map((item, index) => (
-              <div key={index} style={{ width: 'min(380px, 70vw)', height: 'clamp(60px, 10vh, 108px)', padding: '6px 18px', boxSizing: 'border-box', display: 'grid', placeItems: 'center', background: '#f3f1eb', border: '1px solid #B39A63', borderRadius: 6 }}>
+              <div key={index} style={{ width: 'min(380px, 70vw)', height: 'min(clamp(60px, 10vh, 108px), calc((100cqh - 3 * clamp(8px, 1.4vh, 16px)) / 4))', padding: '6px 18px', boxSizing: 'border-box', display: 'grid', placeItems: 'center', background: '#f3f1eb', border: '1px solid #B39A63', borderRadius: 6 }}>
                 <img src={item.logo} alt={item.name} style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', display: 'block' }} />
               </div>
             )) : entry.collectibleImages.map((src, index) => (
               <button key={index} type="button" aria-label={'فتح الصورة ' + (index + 1)} onClick={() => setCollectibleOverlay(index)}
-                style={{ width: 'clamp(64px, 10vh, 108px)', aspectRatio: '1', padding: 0, display: 'grid', placeItems: 'center', border: '1px solid #B39A63', borderRadius: 6, background: 'linear-gradient(145deg, #252521, #111210)', color: '#CFB681', font: '400 clamp(24px, 4vh, 44px)/1 Arial, sans-serif', cursor: 'pointer' }}>{index + 1}</button>
+                style={{ width: 'min(clamp(64px, 10vh, 108px), calc((100cqh - 3 * clamp(8px, 1.4vh, 16px)) / 4))', aspectRatio: '1', padding: 0, display: 'grid', placeItems: 'center', border: '1px solid #B39A63', borderRadius: 6, background: 'linear-gradient(145deg, #252521, #111210)', color: '#CFB681', font: '400 clamp(24px, 4vh, 44px)/1 Arial, sans-serif', cursor: 'pointer' }}>{index + 1}</button>
             ))}
           </div>
         ) : isGuessCharacter ? (
           <GuessCharacterGrid points={question.points} images={entry?.images || []} revealImages={revealGuessImages || showAnswer} />
         ) : isCrossword ? (
-          <div className="crossword-layout" dir="ltr">
+          <div className="crossword-layout" dir="ltr" style={isOneForAll ? { transform: 'none' } : undefined}>
             <div className="crossword-main-grid">
-              <CrosswordGrid letters={entry.crossword} revealed={revealedLetters} showAnswer={showAnswer}
+              <CrosswordGrid letters={entry.crossword} revealed={revealedLetters} showAnswer={showAnswer} cellSize={isOneForAll ? 'min(11vh, 24vw, 112px, calc((100cqh - 24px) / 5))' : undefined}
                 onReveal={index => setRevealedLetters(previous => previous.includes(index) ? previous : [...previous, index])} />
             </div>
             <div className="crossword-collected" dir="rtl" style={{ position: 'relative' }}
@@ -692,10 +695,10 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           showAnswer ? <p>{answer || 'لم تُضف الإجابة بعد'}</p> : <SingleLineQuestion>{text || 'لم يُضف نص السؤال بعد'}</SingleLineQuestion>
         )}
       </div>
-      <div className="question-actions" style={(isCrossword || isGuessCharacter || isPictureQuestion) ? { paddingBottom: 16, gridTemplateRows: showAnswer ? undefined : 'auto auto', alignSelf: 'end', gap: 6 } : undefined}>
+      <div className="question-actions" style={!isOneForAll && (isCrossword || isGuessCharacter || isPictureQuestion) ? { paddingBottom: 16, gridTemplateRows: showAnswer ? undefined : 'auto auto', alignSelf: 'end', gap: 6 } : undefined}>
       {!showAnswer && (
         <div className={'question-timer' + (secondsLeft <= 10 ? ' question-timer--urgent' : '')}
-          role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'} style={isGuessCharacter ? { fontSize: 'calc(clamp(48px, 8vh, 88px) + 16px)', height: 'clamp(48px, 8vh, 88px)', minHeight: 0, transform: 'translateY(8px)' } : isCrossword ? { fontSize: 'clamp(48px, 8vh, 88px)', minHeight: 0 } : undefined}>
+          role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'} style={isGuessCharacter ? { fontSize: 'calc(clamp(48px, 8vh, 88px) + 16px)', height: 'clamp(48px, 8vh, 88px)', minHeight: 0, transform: 'translateY(8px)' } : isCrossword && !isOneForAll ? { fontSize: 'clamp(48px, 8vh, 88px)', minHeight: 0 } : undefined}>
           <span>{String(secondsLeft).padStart(2, '0')}</span>
           {secondsLeft === 0 && <small>انتهى الوقت</small>}
         </div>
@@ -980,8 +983,8 @@ const teamQuestionBank = {
       question: 'خمن الشخصية',
       questionImage: '/images/' + encodeURIComponent('خمن الشخصية.png'),
       pictureAnswers: [
-        { name: 'عملاق العربة', image: '/images/' + encodeURIComponent('خمن الشخصية') + '/' + encodeURIComponent('عملاق العربة.png') },
-        { name: 'زازان', image: '/images/' + encodeURIComponent('خمن الشخصية') + '/' + encodeURIComponent('زازان.png') },
+        { name: 'عملاق العربة', image: '/images/' + encodeURIComponent('خمن الشخصية') + '/' + encodeURIComponent('Cart Titan.png') },
+        { name: 'زازان', image: '/images/' + encodeURIComponent('خمن الشخصية') + '/' + encodeURIComponent('Zazan.png') },
       ],
     },
     4: {
