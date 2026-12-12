@@ -599,6 +599,25 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       </header>
       <div className="question-content" aria-live="polite" style={isPictureQuestion ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : undefined}>
         {isPictureQuestion ? (
+          showAnswer && Array.isArray(entry.pictureAnswers) ? (
+            <div dir="rtl" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignItems: 'start', justifyItems: 'center', gap: 'clamp(16px, 4vw, 64px)', width: 'max-content', maxWidth: '100%' }}>
+              {entry.pictureAnswers.map(item => (
+                <div key={item.name} style={{ display: 'grid', justifyItems: 'center', gap: 10, minWidth: 0 }}>
+                  <div style={{
+                    width: 'min(55vh, 40vw, 520px, calc((100cqw - 64px) / 2), calc(100cqh - 62px))',
+                    aspectRatio: '1 / 1', position: 'relative', boxSizing: 'border-box',
+                    border: '2px solid #B39A63', borderRadius: 0, background: '#111',
+                    overflow: 'hidden', display: 'grid', placeItems: 'center',
+                  }}>
+                    <img src={item.image} alt={item.name} draggable={false}
+                      onError={event => { event.currentTarget.style.display = 'none'; }}
+                      style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', display: 'block' }} />
+                  </div>
+                  <span style={{ color: '#CFB681', fontSize: 'clamp(24px, 3.5vh, 42px)', lineHeight: 1.15 }}>{item.name}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
           <div style={{ display: 'grid', justifyItems: 'center', gap: 12 }}>
             <div style={{
               width: 'min(55vh, 80vw, 580px, 100cqw, calc(100cqh - 2px))', aspectRatio: '1 / 1',
@@ -611,6 +630,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
             </div>
             {showAnswer && entry.answer && <p>{entry.answer}</p>}
           </div>
+          )
         ) : isCollectibles ? (
           <div dir="ltr" style={{ display: 'grid', justifyItems: 'center', gap: 'clamp(8px, 1.4vh, 16px)', width: '100%' }}>
             {showAnswer ? entry.collectibleAnswers.map((item, index) => (
@@ -959,6 +979,10 @@ const teamQuestionBank = {
     3: {
       question: 'خمن الشخصية',
       questionImage: '/images/' + encodeURIComponent('خمن الشخصية.png'),
+      pictureAnswers: [
+        { name: 'عملاق العربة', image: '/images/' + encodeURIComponent('عملاق العربة.png') },
+        { name: 'زازان', image: '/images/' + encodeURIComponent('زازان.png') },
+      ],
     },
     4: {
       question: 'الحروف المتقاطعة',
