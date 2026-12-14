@@ -478,7 +478,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   function renderMemoryAnswerImages() {
     if (!memoryAnswerImages.length) return null;
     const split = Math.ceil(memoryAnswerImages.length / 2);
-    const thumbnailSize = `min(96px, max(1px, calc((50vw - 184px - ${(split - 1) * 6}px) / ${split})))`;
+    const thumbnailSize = `min(96px, max(1px, calc((50vw - 200px - ${(split - 1) * 6}px) / ${split})))`;
     const groups = [
       { side: 'right', images: memoryAnswerImages.slice(0, split), offset: 0 },
       { side: 'left', images: memoryAnswerImages.slice(split), offset: split },
@@ -487,7 +487,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       <>
         {groups.filter(group => group.images.length).map(group => (
           <span key={group.side} dir="rtl" aria-label="الصور التي ظهرت في الاختبار"
-            style={{ position: 'absolute', ...(group.side === 'right' ? { left: 'calc(100% + 40px)' } : { right: 'calc(100% + 40px)' }), top: 'calc(50% + 24px)', transform: 'translateY(-50%)', zIndex: 2, display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 6 }}>
+            style={{ position: 'absolute', ...(group.side === 'right' ? { left: 'calc(100% + 56px)' } : { right: 'calc(100% + 56px)' }), top: 'calc(50% + 24px)', transform: 'translateY(-50%)', zIndex: 2, display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 6 }}>
             {group.images.map((src, index) => (
               <img key={group.offset + index} src={src} alt={'صورة الاختبار ' + (group.offset + index + 1)} draggable={false}
                 style={{ width: thumbnailSize, height: thumbnailSize, flex: '0 0 auto', objectFit: 'cover', display: 'block', border: '1px solid #B39A63', borderRadius: 6 }} />
