@@ -469,7 +469,8 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const isPictureQuestion = !!teamNames && typeof entry?.questionImage === 'string';
   const isOneForAll = !!teamNames && question.image === 'ون فور ال';
   const isOneForAllVisual = isOneForAll && (isPictureQuestion || isCollectibles || isCrossword);
-  const oneForAllFooter = showAnswer ? 'auto' : isOneForAll && question.points >= 300 ? 'max(200px, calc(max(var(--question-edge-space), calc(50vh - 48px)) - 48px))' : 'max(var(--question-edge-space), calc(50vh - 48px))';
+  const isOneForAllGeneral = isOneForAll && question.points === 100;
+  const oneForAllFooter = isOneForAllGeneral ? 'max(clamp(220px, 27vh, 290px), calc(50vh - 48px))' : showAnswer ? 'auto' : isOneForAll && question.points >= 300 ? 'max(200px, calc(max(var(--question-edge-space), calc(50vh - 48px)) - 48px))' : 'max(var(--question-edge-space), calc(50vh - 48px))';
   const memoryLimit = Math.min({ 100: 6, 300: 9, 500: 12 }[question.points] || 0, memoryOrder.length);
   const memoryTesting = memoryPhase === 'test' || memoryPhase === 'finished';
   const memoryPreview = memoryShownCount > 0 ? entry?.images?.[memoryOrder[memoryShownCount - 1]] : undefined;
@@ -631,7 +632,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
         <h1 id="question-heading" style={teamNames ? { fontSize: '42px' } : undefined}>{isOneForAll && question.points === 100 ? 'أسئلة عامة' : isCrossword || isCollectibles || isPictureQuestion ? text : isGuessCharacter ? 'الذاكرة' : question.image}</h1>
         <span className="question-value" style={teamNames ? { fontSize: '42px' } : undefined}>{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
-      <div className="question-content" aria-live="polite" style={(isPictureQuestion || isOneForAllVisual) ? { transform: isOneForAll && !showAnswer ? 'translateY(40px)' : 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : isOneForAll && !showAnswer ? { transform: 'translateY(0px)' } : undefined}>
+      <div className="question-content" aria-live="polite" style={(isPictureQuestion || isOneForAllVisual) ? { transform: isOneForAll && !showAnswer ? 'translateY(40px)' : 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : isOneForAllGeneral || (isOneForAll && !showAnswer) ? { transform: 'translateY(0px)' } : undefined}>
         {isPictureQuestion ? (
           showAnswer && Array.isArray(entry.pictureAnswers) ? (
             <div dir="rtl" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignItems: 'start', justifyItems: 'center', gap: 'clamp(16px, 4vw, 64px)', width: 'max-content', maxWidth: '100%' }}>
@@ -726,7 +727,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
             ))}
           </div>
         ) : (
-          showAnswer ? <p>{answer || 'لم تُضف الإجابة بعد'}</p> : <SingleLineQuestion>{text || 'لم يُضف نص السؤال بعد'}</SingleLineQuestion>
+          showAnswer ? (isOneForAllGeneral ? <SingleLineQuestion>{answer || 'لم تُضف الإجابة بعد'}</SingleLineQuestion> : <p>{answer || 'لم تُضف الإجابة بعد'}</p>) : <SingleLineQuestion>{text || 'لم يُضف نص السؤال بعد'}</SingleLineQuestion>
         )}
       </div>
       <div className="question-actions" style={isOneForAll && !showAnswer ? { transform: 'translateY(40px)' } : !isOneForAll && (isCrossword || isGuessCharacter || isPictureQuestion) ? { paddingBottom: 16, gridTemplateRows: showAnswer ? undefined : 'auto auto', alignSelf: 'end', gap: 6 } : undefined}>
