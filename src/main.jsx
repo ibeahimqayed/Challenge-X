@@ -352,7 +352,7 @@ const guessCharacterLayouts = {
   500: { rows: [7, 6, 7], size: 230 },
 };
 
-function GuessCharacterGrid({ points, images = [], revealImages = false }) {
+function GuessCharacterGrid({ points, images = [], revealImages = false, revealedCells = [], onReveal, shownImages = [] }) {
   const layout = guessCharacterLayouts[points] || guessCharacterLayouts[100];
   const columns = Math.max(...layout.rows);
   const rowCount = layout.rows.length;
@@ -361,7 +361,18 @@ function GuessCharacterGrid({ points, images = [], revealImages = false }) {
     <div dir="ltr" aria-label="شبكة صور خمن الشخصية" style={{
       width: '100%', height: '100%', minWidth: 0, minHeight: 0,
       containerType: 'size', display: 'grid', placeItems: 'center',
+      gridTemplateRows: shownImages.length ? 'auto minmax(0, 1fr)' : 'minmax(0, 1fr)',
+      gap: shownImages.length ? 12 : 0,
     }}>
+      {shownImages.length > 0 && (
+        <div aria-label="الصور التي ظهرت في الاختبار" style={{ display: 'flex', justifyContent: 'center', gap: 8, width: '100%', minWidth: 0 }}>
+          {shownImages.map((src, index) => (
+            <img key={index} src={src} alt={'صورة الاختبار ' + (index + 1)} draggable={false}
+              style={{ width: `min(120px, 12vh, calc((100cqw - ${8 * (shownImages.length - 1)}px) / ${shownImages.length}))`, aspectRatio: '1', objectFit: 'cover', border: '1px solid #B39A63', borderRadius: 6, display: 'block', minWidth: 0 }} />
+          ))}
+        </div>
+      )}
+      <div style={{ width: '100%', height: '100%', minWidth: 0, minHeight: 0, containerType: 'size', display: 'grid', placeItems: 'center' }}>
       <div style={{
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16,
         '--guess-cell': points === 100 ? '200px' : `min(${layout.size}px, calc((100cqw - ${16 * (columns - 1)}px) / ${columns}), calc((100cqh - ${16 * (rowCount - 1)}px) / ${rowCount}))`,
@@ -370,12 +381,13 @@ function GuessCharacterGrid({ points, images = [], revealImages = false }) {
           <div key={rowIndex} style={{ display: 'flex', justifyContent: 'center', gap: 16 }}>
             {Array.from({ length: count }, () => {
               const index = nextIndex++;
-              const visible = revealImages && !!images[index];
+              const visible = (revealImages || revealedCells.includes(index)) && !!images[index];
+              const canReveal = !!onReveal && !!images[index] && !visible;
               return (
-                <div key={index} aria-label={(visible ? 'الصورة ' : 'صورة مخفية ') + (index + 1)} style={{
+                <button key={index} type="button" disabled={!canReveal} onClick={() => onReveal?.(index)} aria-label={(visible ? 'الصورة ' : 'صورة مخفية ') + (index + 1)} style={{
                   width: 'var(--guess-cell)', height: 'var(--guess-cell)',
                   position: 'relative', boxSizing: 'border-box', overflow: 'hidden',
-                  display: 'grid', placeItems: 'center', borderRadius: 6,
+                  display: 'grid', placeItems: 'center', borderRadius: 6, padding: 0, cursor: canReveal ? 'pointer' : 'default', opacity: 1,
                   border: visible ? '1px solid #77849A' : '1px solid #8A744B',
                   background: visible ? '#DDE0E4' : 'linear-gradient(145deg, #252521 0%, #181916 58%, #111210 100%)',
                   color: '#fff', font: '400 clamp(18px, 3vh, 34px)/1 Arial, sans-serif',
@@ -392,11 +404,12 @@ function GuessCharacterGrid({ points, images = [], revealImages = false }) {
                       <circle cx="50" cy="73" r="4.5" fill="#CFB681" />
                     </svg>
                   </>}
-                </div>
+                </button>
               );
             })}
           </div>
         ))}
+      </div>
       </div>
     </div>
   );
@@ -421,6 +434,9 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const [memoryPhase, setMemoryPhase] = useState('ready');
   const [memoryOrder, setMemoryOrder] = useState([]);
   const [memoryShownCount, setMemoryShownCount] = useState(0);
+  const [memorySeenCount, setMemorySeenCount] = useState(0);
+  const [memoryAnswerRevealAll, setMemoryAnswerRevealAll] = useState(false);
+  const [memoryAnswerRevealedCells, setMemoryAnswerRevealedCells] = useState([]);
   const [memoryOverlayOpen, setMemoryOverlayOpen] = useState(false);
   const [collectibleOverlay, setCollectibleOverlay] = useState(null);
   const [pictureOverlayOpen, setPictureOverlayOpen] = useState(false);
@@ -475,6 +491,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
     const next = memoryShownCount + direction;
     if (next < 1 || next > memoryLimit) return;
     setMemoryShownCount(next);
+    setMemorySeenCount(previous => Math.max(previous, next));
     setMemoryOverlayOpen(true);
   }
 
@@ -508,6 +525,11 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   }
 
   function toggleMemoryImages() {
+    if (showAnswer) {
+      setMemoryAnswerRevealAll(previous => !previous);
+      setMemoryAnswerRevealedCells([]);
+      return;
+    }
     if (memoryPhase === 'memorize') {
       startMemoryTest();
     } else {
@@ -519,6 +541,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       }
       setMemoryOrder(order);
       setMemoryShownCount(0);
+      setMemorySeenCount(0);
       setSecondsLeft(30);
       setMemoryPhase('memorize');
     }
@@ -594,9 +617,8 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       </button>
       {isGuessCharacter && (
         <button className="question-mode-toggle" type="button" role="switch"
-          aria-checked={revealGuessImages} aria-label="إظهار صور الذاكرة"
-          title={revealGuessImages ? 'إنهاء الحفظ وبدء الاختبار' : 'بدء حفظ الصور لمدة 30 ثانية'}
-          disabled={showAnswer}
+          aria-checked={showAnswer ? memoryAnswerRevealAll : revealGuessImages} aria-label="إظهار صور الذاكرة"
+          title={showAnswer ? (memoryAnswerRevealAll ? 'إخفاء جميع الصور' : 'كشف جميع الصور') : revealGuessImages ? 'إنهاء الحفظ وبدء الاختبار' : 'بدء حفظ الصور لمدة 30 ثانية'}
           style={{ position: 'absolute', top: 16, bottom: 'auto', left: 'auto', right: 'auto', insetInlineEnd: 16, transform: 'none', zIndex: 30 }}
           onClick={toggleMemoryImages}>
           <span className="question-mode-track" aria-hidden="true"><span /></span>
@@ -652,7 +674,11 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
             ))}
           </div>
         ) : isGuessCharacter ? (
-          <GuessCharacterGrid points={question.points} images={entry?.images || []} revealImages={revealGuessImages || showAnswer} />
+          <GuessCharacterGrid points={question.points} images={entry?.images || []}
+            revealImages={showAnswer ? memoryAnswerRevealAll : revealGuessImages}
+            revealedCells={showAnswer ? memoryAnswerRevealedCells : []}
+            shownImages={showAnswer ? memoryOrder.slice(0, memorySeenCount).map(index => entry?.images?.[index]).filter(Boolean) : []}
+            onReveal={showAnswer && !memoryAnswerRevealAll ? index => setMemoryAnswerRevealedCells(previous => previous.includes(index) ? previous : [...previous, index]) : undefined} />
         ) : isCrossword ? (
           <div className="crossword-layout" dir="ltr" style={isOneForAll ? { transform: 'none' } : undefined}>
             <div className="crossword-main-grid">
@@ -729,7 +755,14 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
             <button className="answer-pass" type="button" onClick={() => onResolve(false, question)}>بدون نقاط</button>
           </>
         ) : (
-          <button className="show-answer" type="button" style={isGuessCharacter ? { justifySelf: 'left' } : undefined} onClick={() => setShowAnswer(true)}>الإجابة الصحيحة</button>
+          <button className="show-answer" type="button" style={isGuessCharacter ? { justifySelf: 'left' } : undefined} onClick={() => {
+            if (isGuessCharacter) {
+              setMemoryAnswerRevealAll(false);
+              setMemoryAnswerRevealedCells([]);
+              setMemoryOverlayOpen(false);
+            }
+            setShowAnswer(true);
+          }}>الإجابة الصحيحة</button>
         )}
       </div>
       {isPictureQuestion && pictureOverlayOpen && (
