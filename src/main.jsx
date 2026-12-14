@@ -347,7 +347,7 @@ function CrosswordGrid({ letters, revealed, onReveal, showAnswer, cellSize }) {
 
 // Responsive numbered picture slots for the team character-memory challenge.
 const guessCharacterLayouts = {
-  100: { rows: [5, 5], size: 260 },
+  100: { rows: [5, 5], size: 230 },
   300: { rows: [5, 4, 5], size: 248 },
   500: { rows: [7, 6, 7], size: 230 },
 };
@@ -364,7 +364,7 @@ function GuessCharacterGrid({ points, images = [], revealImages = false }) {
     }}>
       <div style={{
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16,
-        '--guess-cell': points === 100 ? '260px' : `min(${layout.size}px, calc((100cqw - ${16 * (columns - 1)}px) / ${columns}), calc((100cqh - ${16 * (rowCount - 1)}px) / ${rowCount}))`,
+        '--guess-cell': points === 100 ? '230px' : `min(${layout.size}px, calc((100cqw - ${16 * (columns - 1)}px) / ${columns}), calc((100cqh - ${16 * (rowCount - 1)}px) / ${rowCount}))`,
       }}>
         {layout.rows.map((count, rowIndex) => (
           <div key={rowIndex} style={{ display: 'flex', justifyContent: 'center', gap: 16 }}>
