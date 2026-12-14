@@ -477,15 +477,24 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const memoryAnswerImages = isGuessCharacter && showAnswer ? memoryOrder.slice(0, memorySeenCount).map(index => entry?.images?.[index]).filter(Boolean) : [];
   function renderMemoryAnswerImages() {
     if (!memoryAnswerImages.length) return null;
-    const thumbnailSize = `min(72px, max(1px, calc((50vw - 160px - ${(memoryAnswerImages.length - 1) * 6}px) / ${memoryAnswerImages.length})))`;
+    const split = Math.ceil(memoryAnswerImages.length / 2);
+    const thumbnailSize = `min(96px, max(1px, calc((50vw - 160px - ${(split - 1) * 6}px) / ${split})))`;
+    const groups = [
+      { side: 'right', images: memoryAnswerImages.slice(0, split), offset: 0 },
+      { side: 'left', images: memoryAnswerImages.slice(split), offset: split },
+    ];
     return (
-      <span dir="ltr" aria-label="الصور التي ظهرت في الاختبار"
-        style={{ position: 'absolute', right: 'calc(100% + 16px)', top: '50%', transform: 'translateY(-50%)', zIndex: 2, display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 6 }}>
-        {memoryAnswerImages.map((src, index) => (
-          <img key={index} src={src} alt={'صورة الاختبار ' + (index + 1)} draggable={false}
-            style={{ width: thumbnailSize, height: thumbnailSize, flex: '0 0 auto', objectFit: 'cover', display: 'block', border: '1px solid #B39A63', borderRadius: 6 }} />
+      <>
+        {groups.filter(group => group.images.length).map(group => (
+          <span key={group.side} dir="rtl" aria-label="الصور التي ظهرت في الاختبار"
+            style={{ position: 'absolute', ...(group.side === 'right' ? { left: 'calc(100% + 16px)' } : { right: 'calc(100% + 16px)' }), top: '50%', transform: 'translateY(-50%)', zIndex: 2, display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 6 }}>
+            {group.images.map((src, index) => (
+              <img key={group.offset + index} src={src} alt={'صورة الاختبار ' + (group.offset + index + 1)} draggable={false}
+                style={{ width: thumbnailSize, height: thumbnailSize, flex: '0 0 auto', objectFit: 'cover', display: 'block', border: '1px solid #B39A63', borderRadius: 6 }} />
+            ))}
+          </span>
         ))}
-      </span>
+      </>
     );
   }
 
