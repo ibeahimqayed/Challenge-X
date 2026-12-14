@@ -477,15 +477,15 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const memoryAnswerImages = isGuessCharacter && showAnswer ? memoryOrder.slice(0, memorySeenCount).map(index => entry?.images?.[index]).filter(Boolean) : [];
   function renderMemoryAnswerImages() {
     if (!memoryAnswerImages.length) return null;
-    const rows = question.points === 300 ? 5 : 6;
+    const thumbnailSize = `min(72px, max(1px, calc((50vw - 160px - ${(memoryAnswerImages.length - 1) * 6}px) / ${memoryAnswerImages.length})))`;
     return (
-      <div dir="ltr" aria-label="الصور التي ظهرت في الاختبار"
-        style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', zIndex: 2, display: 'grid', gridAutoFlow: 'column', gridTemplateRows: `repeat(${rows}, 72px)`, gridAutoColumns: '72px', gap: 8 }}>
+      <span dir="ltr" aria-label="الصور التي ظهرت في الاختبار"
+        style={{ position: 'absolute', right: 'calc(100% + 16px)', top: '50%', transform: 'translateY(-50%)', zIndex: 2, display: 'flex', flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 6 }}>
         {memoryAnswerImages.map((src, index) => (
           <img key={index} src={src} alt={'صورة الاختبار ' + (index + 1)} draggable={false}
-            style={{ width: 72, height: 72, objectFit: 'cover', display: 'block', border: '1px solid #B39A63', borderRadius: 6 }} />
+            style={{ width: thumbnailSize, height: thumbnailSize, flex: '0 0 auto', objectFit: 'cover', display: 'block', border: '1px solid #B39A63', borderRadius: 6 }} />
         ))}
-      </div>
+      </span>
     );
   }
 
@@ -627,9 +627,8 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           <span className="question-mode-track" aria-hidden="true"><span /></span>
         </button>
       )}
-      {isGuessCharacter && showAnswer && renderMemoryAnswerImages()}
       <header className="question-header" style={teamNames ? { paddingTop: 12, transform: 'translateY(16px)', lineHeight: 1.15 } : undefined}>
-        <h1 id="question-heading" style={teamNames ? { fontSize: '42px' } : undefined}>{isOneForAll && question.points === 100 ? 'أسئلة عامة' : isCrossword || isCollectibles || isPictureQuestion ? text : isGuessCharacter ? 'الذاكرة' : question.image}</h1>
+        <h1 id="question-heading" style={teamNames ? { fontSize: '42px' } : undefined}>{isOneForAll && question.points === 100 ? 'أسئلة عامة' : isCrossword || isCollectibles || isPictureQuestion ? text : isGuessCharacter ? <span style={{ position: 'relative', display: 'inline-block' }}>الذاكرة{showAnswer && renderMemoryAnswerImages()}</span> : question.image}</h1>
         <span className="question-value" style={teamNames ? { fontSize: '42px' } : undefined}>{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
       <div className="question-content" aria-live="polite" style={(isPictureQuestion || isOneForAllVisual) ? { transform: isOneForAll && !showAnswer ? 'translateY(40px)' : 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : isOneForAllGeneral || (isOneForAll && !showAnswer) ? { transform: 'translateY(0px)' } : undefined}>
