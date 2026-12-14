@@ -352,7 +352,7 @@ const guessCharacterLayouts = {
   500: { rows: [7, 6, 7], size: 230 },
 };
 
-function GuessCharacterGrid({ points, images = [], revealImages = false, revealedCells = [], onReveal, shownImages = [] }) {
+function GuessCharacterGrid({ points, images = [], revealImages = false, revealedCells = [], onReveal }) {
   const layout = guessCharacterLayouts[points] || guessCharacterLayouts[100];
   const columns = Math.max(...layout.rows);
   const rowCount = layout.rows.length;
@@ -361,18 +361,7 @@ function GuessCharacterGrid({ points, images = [], revealImages = false, reveale
     <div dir="ltr" aria-label="شبكة صور خمن الشخصية" style={{
       width: '100%', height: '100%', minWidth: 0, minHeight: 0,
       containerType: 'size', display: 'grid', placeItems: 'center',
-      gridTemplateRows: shownImages.length ? 'auto minmax(0, 1fr)' : 'minmax(0, 1fr)',
-      gap: shownImages.length ? 12 : 0,
     }}>
-      {shownImages.length > 0 && (
-        <div aria-label="الصور التي ظهرت في الاختبار" style={{ display: 'flex', justifyContent: 'center', gap: 8, width: '100%', minWidth: 0 }}>
-          {shownImages.map((src, index) => (
-            <img key={index} src={src} alt={'صورة الاختبار ' + (index + 1)} draggable={false}
-              style={{ width: `min(120px, 12vh, calc((100cqw - ${8 * (shownImages.length - 1)}px) / ${shownImages.length}))`, aspectRatio: '1', objectFit: 'cover', border: '1px solid #B39A63', borderRadius: 6, display: 'block', minWidth: 0 }} />
-          ))}
-        </div>
-      )}
-      <div style={{ width: '100%', height: '100%', minWidth: 0, minHeight: 0, containerType: 'size', display: 'grid', placeItems: 'center' }}>
       <div style={{
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16,
         '--guess-cell': points === 100 ? '200px' : `min(${layout.size}px, calc((100cqw - ${16 * (columns - 1)}px) / ${columns}), calc((100cqh - ${16 * (rowCount - 1)}px) / ${rowCount}))`,
@@ -409,7 +398,6 @@ function GuessCharacterGrid({ points, images = [], revealImages = false, reveale
             })}
           </div>
         ))}
-      </div>
       </div>
     </div>
   );
@@ -485,6 +473,21 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const memoryLimit = Math.min({ 100: 6, 300: 9, 500: 12 }[question.points] || 0, memoryOrder.length);
   const memoryTesting = memoryPhase === 'test' || memoryPhase === 'finished';
   const memoryPreview = memoryShownCount > 0 ? entry?.images?.[memoryOrder[memoryShownCount - 1]] : undefined;
+  const memoryAnswerImages = isGuessCharacter && showAnswer ? memoryOrder.slice(0, memorySeenCount).map(index => entry?.images?.[index]).filter(Boolean) : [];
+  const memoryRightCount = { 100: 3, 300: 4, 500: 6 }[question.points] || 0;
+  function renderMemoryAnswerImages(side) {
+    const images = side === 'right' ? memoryAnswerImages.slice(0, memoryRightCount) : memoryAnswerImages.slice(memoryRightCount);
+    if (!images.length) return null;
+    return (
+      <div dir="ltr" aria-label={side === 'right' ? 'صور الاختبار يمين العنوان' : 'صور الاختبار يسار العنوان'}
+        style={{ position: 'absolute', top: 12, ...(side === 'right' ? { left: 'calc(50% + 110px)' } : { right: 'calc(50% + 110px)' }), display: 'flex', gap: 8, flexDirection: side === 'right' ? 'row' : 'row-reverse' }}>
+        {images.map((src, index) => (
+          <img key={index} src={src} alt={'صورة الاختبار ' + (index + 1 + (side === 'left' ? memoryRightCount : 0))} draggable={false}
+            style={{ width: 56, height: 56, flex: '0 0 56px', objectFit: 'cover', display: 'block', border: '1px solid #B39A63', borderRadius: 6 }} />
+        ))}
+      </div>
+    );
+  }
 
   function moveMemoryImage(direction) {
     if (memoryPhase !== 'test' || secondsLeft === 0 || memoryLimit === 0) return;
@@ -624,7 +627,9 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           <span className="question-mode-track" aria-hidden="true"><span /></span>
         </button>
       )}
-      <header className="question-header" style={teamNames ? { paddingTop: 12, transform: 'translateY(16px)', lineHeight: 1.15 } : undefined}>
+      <header className="question-header" style={teamNames ? { paddingTop: 12, transform: 'translateY(16px)', lineHeight: 1.15, ...(isGuessCharacter && showAnswer ? { position: 'relative' } : {}) } : undefined}>
+        {isGuessCharacter && showAnswer && renderMemoryAnswerImages('right')}
+        {isGuessCharacter && showAnswer && renderMemoryAnswerImages('left')}
         <h1 id="question-heading" style={teamNames ? { fontSize: '42px' } : undefined}>{isOneForAll && question.points === 100 ? 'أسئلة عامة' : isCrossword || isCollectibles || isPictureQuestion ? text : isGuessCharacter ? 'الذاكرة' : question.image}</h1>
         <span className="question-value" style={teamNames ? { fontSize: '42px' } : undefined}>{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
@@ -677,7 +682,6 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           <GuessCharacterGrid points={question.points} images={entry?.images || []}
             revealImages={showAnswer ? memoryAnswerRevealAll : revealGuessImages}
             revealedCells={showAnswer ? memoryAnswerRevealedCells : []}
-            shownImages={showAnswer ? memoryOrder.slice(0, memorySeenCount).map(index => entry?.images?.[index]).filter(Boolean) : []}
             onReveal={showAnswer && !memoryAnswerRevealAll ? index => setMemoryAnswerRevealedCells(previous => previous.includes(index) ? previous : [...previous, index]) : undefined} />
         ) : isCrossword ? (
           <div className="crossword-layout" dir="ltr" style={isOneForAll ? { transform: 'none' } : undefined}>
