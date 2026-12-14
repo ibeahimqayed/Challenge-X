@@ -635,11 +635,12 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       <div className="question-content" aria-live="polite" style={(isPictureQuestion || isOneForAllVisual) ? { transform: isOneForAll && !showAnswer ? 'translateY(40px)' : 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : isOneForAllGeneral || (isOneForAll && !showAnswer) ? { transform: 'translateY(0px)' } : undefined}>
         {isPictureQuestion ? (
           showAnswer && Array.isArray(entry.pictureAnswers) ? (
-            <div dir="rtl" style={{ '--answer-label-space': 'clamp(80px, 12vw, 200px)', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignItems: 'center', justifyItems: 'center', gap: 'clamp(16px, 4vw, 64px)', paddingInline: 'var(--answer-label-space)', width: 'max-content', maxWidth: '100%' }}>
-              {entry.pictureAnswers.map((item, index) => (
-                <div key={item.name} style={{ position: 'relative', display: 'grid', justifyItems: 'center', minWidth: 0 }}>
+            <div dir="rtl" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignItems: 'start', justifyItems: 'center', gap: 'clamp(16px, 4vw, 64px)', width: 'max-content', maxWidth: '100%' }}>
+              {entry.pictureAnswers.map(item => (
+                <div key={item.name} style={{ display: 'grid', justifyItems: 'center', gap: 10, minWidth: 0 }}>
+                  <span style={{ color: '#CFB681', fontSize: 'clamp(24px, 3.5vh, 42px)', lineHeight: 1.15, textAlign: 'center' }}>{item.name}</span>
                   <div style={{
-                    width: 'min(55vh, 40vw, 520px, calc((100cqw - 64px - 2 * var(--answer-label-space)) / 2), calc(100cqh - 62px))',
+                    width: 'min(55vh, 40vw, 520px, calc((100cqw - 64px) / 2), calc(100cqh - 62px))',
                     aspectRatio: '1 / 1', position: 'relative', boxSizing: 'border-box',
                     border: '2px solid #B39A63', borderRadius: 0, background: '#111',
                     overflow: 'hidden', display: 'grid', placeItems: 'center',
@@ -648,7 +649,6 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
                       onError={event => { event.currentTarget.style.display = 'none'; }}
                       style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', display: 'block' }} />
                   </div>
-                  <span style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', ...(index === 0 ? { left: 'calc(100% + 16px)' } : { right: 'calc(100% + 16px)' }), width: 'max-content', maxWidth: 'calc(var(--answer-label-space) - 16px)', textAlign: 'center', color: '#CFB681', fontSize: 'clamp(24px, 3.5vh, 42px)', lineHeight: 1.15 }}>{item.name}</span>
                 </div>
               ))}
             </div>
