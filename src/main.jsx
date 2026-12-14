@@ -347,7 +347,7 @@ function CrosswordGrid({ letters, revealed, onReveal, showAnswer, cellSize }) {
 
 // Responsive numbered picture slots for the team character-memory challenge.
 const guessCharacterLayouts = {
-  100: { rows: [5, 5], size: 300 },
+  100: { rows: [5, 5], size: 260 },
   300: { rows: [5, 4, 5], size: 248 },
   500: { rows: [7, 6, 7], size: 230 },
 };
