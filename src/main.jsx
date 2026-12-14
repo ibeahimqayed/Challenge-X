@@ -476,12 +476,13 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const memoryAnswerImages = isGuessCharacter && showAnswer ? memoryOrder.slice(0, memorySeenCount).map(index => entry?.images?.[index]).filter(Boolean) : [];
   function renderMemoryAnswerImages() {
     if (!memoryAnswerImages.length) return null;
+    const rows = question.points === 300 ? 5 : 6;
     return (
       <div dir="ltr" aria-label="الصور التي ظهرت في الاختبار"
-        style={{ position: 'absolute', left: 24, top: '50%', transform: 'translateY(-50%)', zIndex: 2, display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 'calc(100vh - 96px)', overflowY: 'auto', overflowX: 'hidden' }}>
+        style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', zIndex: 2, display: 'grid', gridAutoFlow: 'column', gridTemplateRows: `repeat(${rows}, 72px)`, gridAutoColumns: '72px', gap: 8 }}>
         {memoryAnswerImages.map((src, index) => (
           <img key={index} src={src} alt={'صورة الاختبار ' + (index + 1)} draggable={false}
-            style={{ width: 72, height: 72, flex: '0 0 72px', objectFit: 'cover', display: 'block', border: '1px solid #B39A63', borderRadius: 6 }} />
+            style={{ width: 72, height: 72, objectFit: 'cover', display: 'block', border: '1px solid #B39A63', borderRadius: 6 }} />
         ))}
       </div>
     );
