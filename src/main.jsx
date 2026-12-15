@@ -1486,34 +1486,54 @@ function App() {
     trySource(0);
   }
 
-  function finishTwist(continueMusic) {
+  // Commit the next screen independently of seeking/restarting the soundtrack.
+  const finishTwist = React.useCallback((continueMusic) => {
     const result = pendingResult.current;
     if (!result) return;
     pendingResult.current = null;
-    const video = twistRef.current;
-    if (video) {
-      video.onerror = null;
-      if (continueMusic) {
-        // The MP4 has ended: replay its audio with the image hidden.
-        video.loop = true;
-        video.currentTime = 0;
-        video.play().catch(() => setTwistState('done'));
-      } else {
-        video.loop = false;
-        video.pause();
-      }
-    }
-    setTwistState(continueMusic ? 'music' : 'done');
     setTeamResult(result);
-  }
+    setTwistState(continueMusic ? 'music' : 'done');
+  }, []);
 
-  const stopTwistMusic = React.useCallback(() => {
+  const checkTwistEnd = React.useCallback(() => {
     const video = twistRef.current;
-    if (video?.loop) {
+    if (!pendingResult.current || !video || video.seeking) return;
+    if (video.ended || (Number.isFinite(video.duration) && video.duration > 0 &&
+        video.currentTime > 0 && video.duration - video.currentTime <= 0.12)) {
+      finishTwist(true);
+    }
+  }, [finishTwist]);
+
+  // Some browsers do not reliably emit ended for remote media.
+  useEffect(() => {
+    if (twistState !== 'video') return;
+    const timer = window.setInterval(checkTwistEnd, 200);
+    return () => window.clearInterval(timer);
+  }, [twistState, checkTwistEnd]);
+
+  // Restart only the soundtrack, after section two has been rendered.
+  // Playback or seek errors must never block the section transition.
+  useEffect(() => {
+    if (twistState !== 'music' && twistState !== 'done') return;
+    const video = twistRef.current;
+    if (!video) return;
+    video.onerror = null;
+    if (twistState === 'done') {
       video.loop = false;
       video.pause();
+      return;
+    }
+    try {
+      video.loop = true;
+      video.currentTime = 0;
+      Promise.resolve(video.play()).catch(() => setTwistState('done'));
+    } catch {
       setTwistState('done');
     }
+  }, [twistState]);
+
+  const stopTwistMusic = React.useCallback(() => {
+    setTwistState('done');
   }, []);
 
   return (
@@ -1526,6 +1546,7 @@ function App() {
         aria-label="المقطع الانتقالي"
         aria-hidden={twistState !== 'video'}
         onEnded={() => finishTwist(true)}
+        onTimeUpdate={checkTwistEnd} onPause={checkTwistEnd}
         style={twistState === 'video'
           ? { position: 'fixed', inset: 0, zIndex: 1000, width: '100%', height: '100%', objectFit: 'contain', background: '#000' }
           : { position: 'fixed', left: '-10px', top: 0, width: '1px', height: '1px', opacity: 0, pointerEvents: 'none' }} />
