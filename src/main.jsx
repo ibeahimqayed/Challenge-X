@@ -863,7 +863,7 @@ function BoardScoreTransfer({ result, ready, boardRef, onDone }) {
   );
 }
 
-function IndividualSection({ initialScores, teamResult }) {
+function IndividualSection({ initialScores, teamResult, onFirstQuestion }) {
   const boardRef = useRef(null);
   const [transferDone, setTransferDone] = useState(!teamResult);
   const finishScoreTransfer = React.useCallback(() => setTransferDone(true), []);
@@ -877,6 +877,9 @@ function IndividualSection({ initialScores, teamResult }) {
     nameDelays: Array(cards.length).fill(0),
   });
   const activeQuestion = game.active;
+  useEffect(() => {
+    if (activeQuestion) onFirstQuestion?.();
+  }, [activeQuestion, onFirstQuestion]);
   const currentIndex = game.order[game.turn];
   const currentPlayer = cards[currentIndex];
   const totalQuestions = cards.length * questionValues.length;
@@ -1442,11 +1445,97 @@ function TeamSection({ onContinue }) {
   );
 }
 
+// Keep the same media element mounted across the section transition.
+const twistVideoUrls = ['/images/Twist-copy.mp4', '/Twist-copy.mp4', '/videos/Twist-copy.mp4'];
+
 function App() {
   const [teamResult, setTeamResult] = useState(null);
-  return teamResult === null
-    ? <TeamSection onContinue={setTeamResult} />
-    : <IndividualSection initialScores={splitTeamScores(teamResult.scores, teamResult.swapped)} teamResult={teamResult} />;
+  const [twistState, setTwistState] = useState('idle');
+  const twistRef = useRef(null);
+  const pendingResult = useRef(null);
+
+  function startTwist(result) {
+    if (pendingResult.current) return;
+    pendingResult.current = result;
+    setTwistState('video');
+    const video = twistRef.current;
+    if (!video) { setTwistState('failed'); return; }
+    video.loop = false;
+    video.muted = false;
+    function trySource(index) {
+      if (!pendingResult.current) return;
+      if (index >= twistVideoUrls.length) {
+        video.onerror = null;
+        setTwistState('failed');
+        return;
+      }
+      let failed = false;
+      function nextSource() {
+        if (failed || !pendingResult.current) return;
+        failed = true;
+        trySource(index + 1);
+      }
+      video.onerror = nextSource;
+      video.src = twistVideoUrls[index];
+      video.play().catch(nextSource);
+    }
+    // Start from the user's click so the browser permits playback with sound.
+    trySource(0);
+  }
+
+  function finishTwist(continueMusic) {
+    const result = pendingResult.current;
+    if (!result) return;
+    pendingResult.current = null;
+    const video = twistRef.current;
+    if (video) {
+      video.onerror = null;
+      if (continueMusic) {
+        // The MP4 has ended: replay its audio with the image hidden.
+        video.loop = true;
+        video.currentTime = 0;
+        video.play().catch(() => setTwistState('done'));
+      } else {
+        video.loop = false;
+        video.pause();
+      }
+    }
+    setTwistState(continueMusic ? 'music' : 'done');
+    setTeamResult(result);
+  }
+
+  const stopTwistMusic = React.useCallback(() => {
+    const video = twistRef.current;
+    if (video?.loop) {
+      video.loop = false;
+      video.pause();
+      setTwistState('done');
+    }
+  }, []);
+
+  return (
+    <>
+      {teamResult !== null
+        ? <IndividualSection initialScores={splitTeamScores(teamResult.scores, teamResult.swapped)}
+            teamResult={teamResult} onFirstQuestion={stopTwistMusic} />
+        : twistState === 'idle' ? <TeamSection onContinue={startTwist} /> : null}
+      <video ref={twistRef} preload="none" playsInline
+        aria-label="المقطع الانتقالي"
+        aria-hidden={twistState !== 'video'}
+        onEnded={() => finishTwist(true)}
+        style={twistState === 'video'
+          ? { position: 'fixed', inset: 0, zIndex: 1000, width: '100%', height: '100%', objectFit: 'contain', background: '#000' }
+          : { position: 'fixed', left: '-10px', top: 0, width: '1px', height: '1px', opacity: 0, pointerEvents: 'none' }} />
+      {twistState === 'failed' && (
+        <div dir="rtl" role="alert" style={{ position: 'fixed', inset: 0, zIndex: 1001, background: '#000',
+          color: '#fff', display: 'grid', placeContent: 'center', gap: '20px', textAlign: 'center',
+          fontFamily: 'Lalezar, sans-serif', fontSize: '24px' }}>
+          <span>تعذر تشغيل Twist-copy.mp4</span>
+          <button className="team-continue" type="button" onClick={() => finishTwist(false)}>متابعة إلى القسم الثاني</button>
+        </div>
+      )}
+    </>
+  );
 }
 
 createRoot(document.getElementById('root')).render(<App />);
