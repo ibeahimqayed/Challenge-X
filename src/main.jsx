@@ -1503,7 +1503,7 @@ function App() {
     trySource(0);
   }
 
-  // Commit the next screen independently of seeking/restarting the soundtrack.
+  // Reveal section two at 60 seconds while the same video keeps playing as audio.
   const finishTwist = React.useCallback((continueMusic) => {
     const result = pendingResult.current;
     if (!result) return;
@@ -1515,7 +1515,7 @@ function App() {
   const checkTwistEnd = React.useCallback(() => {
     const video = twistRef.current;
     if (!pendingResult.current || !video || video.seeking) return;
-    if (video.ended || (Number.isFinite(video.duration) && video.duration > 0 &&
+    if (video.currentTime >= 60 || video.ended || (Number.isFinite(video.duration) && video.duration > 0 &&
         video.currentTime > 0 && video.duration - video.currentTime <= 0.12)) {
       finishTwist(true);
     }
@@ -1528,8 +1528,8 @@ function App() {
     return () => window.clearInterval(timer);
   }, [twistState, checkTwistEnd]);
 
-  // Restart only the soundtrack, after section two has been rendered.
-  // Playback or seek errors must never block the section transition.
+  // Keep playing from the current timestamp without seeking or restarting at the transition.
+  // Only restart if the clip has actually reached its end.
   useEffect(() => {
     if (twistState !== 'music' && twistState !== 'done') return;
     const video = twistRef.current;
@@ -1542,8 +1542,8 @@ function App() {
     }
     try {
       video.loop = true;
-      video.currentTime = 0;
-      Promise.resolve(video.play()).catch(() => setTwistState('done'));
+      if (video.ended) video.currentTime = 0;
+      if (video.paused) Promise.resolve(video.play()).catch(() => setTwistState('done'));
     } catch {
       setTwistState('done');
     }
