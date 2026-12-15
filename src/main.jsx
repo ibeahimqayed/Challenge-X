@@ -905,6 +905,23 @@ function IndividualSection({ initialScores, teamResult, onFirstQuestion }) {
     return () => window.clearTimeout(timer);
   }, [closed, delays, nameDelays]);
 
+  // Automatically reveal the individual board once it has painted after the video.
+  useEffect(() => {
+    if (!teamResult || closed || game.order.length) return;
+    const timer = window.setTimeout(() => {
+      const nextDelays = randomCurtainDelays(cards.length);
+      const order = cards.map((_, i) => i).sort((i, j) => nextDelays[i] - nextDelays[j]);
+      setGame(g => g.order.length ? g : { ...g, order, turn: 0 });
+      setReady(false);
+      setCurtains({
+        closed: true,
+        delays: nextDelays,
+        nameDelays: randomCurtainDelays(cards.length),
+      });
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [teamResult, closed, game.order.length]);
+
   function toggleCurtains() {
     const next = !closed;
     const nextDelays = next
