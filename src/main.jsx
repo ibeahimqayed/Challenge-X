@@ -1474,6 +1474,22 @@ function App() {
   const twistRef = useRef(null);
   const pendingResult = useRef(null);
 
+  useEffect(() => {
+    if (twistState !== 'video' && twistState !== 'music') return;
+    function toggleTwistMute(event) {
+      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.code !== 'KeyM' && event.key?.toLowerCase() !== 'm') return;
+      if (event.target instanceof HTMLElement &&
+          (event.target.isContentEditable || event.target.closest('input, textarea, select'))) return;
+      const video = twistRef.current;
+      if (!video) return;
+      event.preventDefault();
+      video.muted = !video.muted;
+    }
+    window.addEventListener('keydown', toggleTwistMute);
+    return () => window.removeEventListener('keydown', toggleTwistMute);
+  }, [twistState]);
+
   function startTwist(result) {
     if (pendingResult.current) return;
     pendingResult.current = result;
