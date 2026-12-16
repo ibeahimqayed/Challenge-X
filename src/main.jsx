@@ -891,16 +891,20 @@ function BoardScoreTransfer({ result, ready, boardRef, onDone }) {
   );
 }
 
-function IndividualSection({ initialScores, teamResult, onFirstQuestion }) {
+function IndividualSection({ initialScores, teamResult, onFirstQuestion, skipIntro = false }) {
   const boardRef = useRef(null);
-  const [transferDone, setTransferDone] = useState(!teamResult);
+  const [transferDone, setTransferDone] = useState(skipIntro || !teamResult);
   const finishScoreTransfer = React.useCallback(() => setTransferDone(true), []);
   const [alternateQuestionMode, setAlternateQuestionMode] = useState(false);
-  const [game, setGame] = useState(() => ({ ...initialGame(cards.length), scores: [...initialScores] }));
-  const [ready, setReady] = useState(false);
+  const [game, setGame] = useState(() => {
+    const delays = skipIntro ? randomCurtainDelays(cards.length) : [];
+    const order = skipIntro ? cards.map((_, i) => i).sort((a, b) => delays[a] - delays[b]) : [];
+    return { ...initialGame(cards.length), scores: [...initialScores], ...(skipIntro ? { order, turn: 0 } : {}) };
+  });
+  const [ready, setReady] = useState(skipIntro);
   const [visibleCategoryRound, setVisibleCategoryRound] = useState(0);
   const [{ closed, delays, nameDelays }, setCurtains] = useState({
-    closed: false,
+    closed: skipIntro,
     delays: Array(cards.length).fill(0),
     nameDelays: Array(cards.length).fill(0),
   });
@@ -924,6 +928,7 @@ function IndividualSection({ initialScores, teamResult, onFirstQuestion }) {
   }, [closed, ready, activeQuestion, roundIndex, visibleCategoryRound]);
 
   useEffect(() => {
+    if (skipIntro && closed && delays.every(delay => delay === 0) && nameDelays.every(delay => delay === 0)) { setReady(true); return; }
     setReady(false);
     if (!closed) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -931,7 +936,7 @@ function IndividualSection({ initialScores, teamResult, onFirstQuestion }) {
     const wait = reducedMotion ? 10 : 5400 + Math.max(0, ...delays) + maxNames + 350 + maxNames + 350;
     const timer = window.setTimeout(() => setReady(true), wait);
     return () => window.clearTimeout(timer);
-  }, [closed, delays, nameDelays]);
+  }, [closed, delays, nameDelays, skipIntro]);
 
   // Automatically reveal the individual board once it has painted after the video.
   useEffect(() => {
@@ -1274,7 +1279,7 @@ function HamyTypewriter({ lines = hamyDialogueLines, audioRef, audioFailed = fal
   );
 }
 
-function TeamSection({ onContinue }) {
+function TeamSection({ onContinue, onSkipVideo }) {
   const [data, setData] = useState(readTeamData);
   const [active, setActive] = useState(null);
   const [hamyDialogue, setHamyDialogue] = useState(false);
@@ -1383,11 +1388,12 @@ function TeamSection({ onContinue }) {
     setData(defaults);
     saveTeamData(defaults);
   }
-  function continueToIndividual() {
+  function continueToIndividual(skipVideo = false) {
     closeDialogue();
     const finalData = { ...data, names: displayNames, scores: scores.map(score => String(Number.isFinite(Number(score)) ? Number(score) : 0)) };
     saveTeamData(finalData);
-    onContinue(finalData);
+    if (skipVideo) onSkipVideo(finalData);
+    else onContinue(finalData);
   }
   return (
     <>
@@ -1493,7 +1499,10 @@ function TeamSection({ onContinue }) {
         </div>
         <footer className="team-section-footer">
           <span role="status">{completed === total ? 'انتهت أسئلة القسم الأول' : null}</span>
-          <button type="button" className="team-continue" onClick={continueToIndividual}>النهاية</button>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
+            <button type="button" className="team-continue" onClick={() => continueToIndividual(false)}>النهاية</button>
+            <button type="button" className="team-continue" onClick={() => continueToIndividual(true)}>تخطي الفيديو</button>
+          </div>
         </footer>
       </main>
       {active && <QuestionScreen key={active.teamKey} question={active}
@@ -1510,6 +1519,7 @@ const twistVideoUrls = [
 
 function App() {
   const [teamResult, setTeamResult] = useState(null);
+  const [skipIntro, setSkipIntro] = useState(false);
   const [twistState, setTwistState] = useState('idle');
   const [twistStalled, setTwistStalled] = useState(false);
   const twistRetryRef = useRef(null);
@@ -1531,6 +1541,12 @@ function App() {
     window.addEventListener('keydown', toggleTwistMute);
     return () => window.removeEventListener('keydown', toggleTwistMute);
   }, [twistState]);
+
+  function skipTwist(result) {
+    setSkipIntro(true);
+    pendingResult.current = result;
+    finishTwist(false);
+  }
 
   function startTwist(result) {
     if (pendingResult.current) return;
@@ -1649,8 +1665,8 @@ function App() {
     <>
       {teamResult !== null
         ? <IndividualSection initialScores={splitTeamScores(teamResult.scores, teamResult.swapped)}
-            teamResult={teamResult} onFirstQuestion={stopTwistMusic} />
-        : twistState === 'idle' ? <TeamSection onContinue={startTwist} /> : null}
+            teamResult={teamResult} onFirstQuestion={stopTwistMusic} skipIntro={skipIntro} />
+        : twistState === 'idle' ? <TeamSection onContinue={startTwist} onSkipVideo={skipTwist} /> : null}
       <video ref={twistRef} preload="none" playsInline
         aria-label="المقطع الانتقالي"
         aria-hidden={twistState !== 'video'}
