@@ -742,7 +742,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
         )}
       </div>
       <div className="question-actions" style={isShadow ? { display: 'grid', gridTemplateRows: '120px auto', justifyItems: 'center', alignItems: 'center', alignSelf: 'end', paddingBottom: 16, gap: 6 } : isOneForAll && !showAnswer ? { transform: 'translateY(40px)' } : !isOneForAll && (isCrossword || isGuessCharacter || isPictureQuestion) ? { paddingBottom: 16, gridTemplateRows: showAnswer ? undefined : 'auto auto', alignSelf: 'end', gap: 6 } : undefined}>
-      {shadowAnswer && <div className="question-timer" dir="rtl">{shadowAnswer.name}</div>}
+      {shadowAnswer && <div className="question-timer" dir="rtl" style={{ fontSize: 88 }}>{shadowAnswer.name}</div>}
       {!showAnswer && (
         <div className={'question-timer' + (secondsLeft <= 10 ? ' question-timer--urgent' : '')}
           role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'} style={isGuessCharacter ? { fontSize: 'calc(clamp(48px, 8vh, 88px) + 16px)', height: 'clamp(48px, 8vh, 88px)', minHeight: 0, transform: 'translateY(8px)' } : isCrossword && !isOneForAll ? { fontSize: 'clamp(48px, 8vh, 88px)', minHeight: 0 } : undefined}>
