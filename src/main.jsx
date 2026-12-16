@@ -404,25 +404,19 @@ function GuessCharacterGrid({ points, images = [], revealImages = false, reveale
   );
 }
 
-// Portrait assets for the odd-one-out challenge, including common file-name variants.
-function DifferentPortrait({ item, reveal }) {
-  const sources = React.useMemo(() => {
-    const names = [...new Set(item.files.flatMap(name => [name, name.toLowerCase(), name.toUpperCase()]))];
-    return ['png', 'webp', 'jpg', 'jpeg', 'PNG', 'JPG'].flatMap(ext => names.map(name =>
-      '/images/' + encodeURIComponent('المختلف') + '/' + encodeURIComponent(name + '.' + ext)));
-  }, [item]);
-  const [sourceIndex, setSourceIndex] = useState(0);
+// Verified portrait assets and letter cards for the odd-one-out challenge.
+function DifferentPortrait({ item, reveal, count = 4 }) {
   return (
     <div style={{
-      width: 'min(300px, calc((100cqw - 3 * clamp(8px, 1.5vw, 24px)) / 4), calc((100cqh - 2px) * 2 / 3))',
+      width: 'min(300px, calc((100cqw - ' + (count - 1) + ' * clamp(8px, 1.5vw, 24px)) / ' + count + '), calc((100cqh - 2px) * 2 / 3))',
       aspectRatio: '2 / 3', boxSizing: 'border-box', overflow: 'hidden', border: '2px solid #B39A63',
       background: '#111', display: 'grid', placeItems: 'center',
     }}>
-      {sourceIndex < sources.length
-        ? <img src={sources[sourceIndex]} alt={reveal ? item.name : 'صورة الشخصية'} draggable={false}
-            onError={() => setSourceIndex(index => index + 1)}
-            style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', display: 'block' }} />
-        : <span style={{ color: '#aaa', fontSize: 20 }}>الصورة غير متوفرة</span>}
+      {item.letter
+        ? <span dir="ltr" style={{ color: '#fff', font: '400 clamp(64px, 12vh, 144px)/1 Arial, sans-serif' }}>{item.letter}</span>
+        : <img src={'/images/' + encodeURIComponent('المختلف') + '/' + encodeURIComponent(item.file)}
+            alt={reveal ? item.name : 'صورة الشخصية'} draggable={false}
+            style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', display: 'block' }} />}
     </div>
   );
 }
@@ -496,6 +490,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const isDifferent = !!teamNames && Array.isArray(entry?.differentImages);
   const [differentOrder] = useState(() => {
     const images = [...(question.teamEntry?.differentImages || [])];
+    if (question.teamEntry?.differentFixedOrder) return images;
     for (let i = images.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [images[i], images[j]] = [images[j], images[i]];
@@ -699,9 +694,9 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       </header>
       <div className="question-content" aria-live="polite" style={(isPictureQuestion || isDifferent || isOneForAllVisual) ? { transform: isOneForAll && !showAnswer ? 'translateY(40px)' : 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : isOneForAllGeneral || (isOneForAll && !showAnswer) ? { transform: 'translateY(0px)' } : undefined}>
         {isDifferent ? (
-          <div dir="rtl" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'clamp(8px, 1.5vw, 24px)', width: '100%' }}>
+          <div dir={entry.differentFixedOrder ? 'ltr' : 'rtl'} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'clamp(8px, 1.5vw, 24px)', width: '100%' }}>
             {(showAnswer ? differentOrder.filter(item => item.id === entry.differentAnswer) : differentOrder).map(item =>
-              <DifferentPortrait key={item.id} item={item} reveal={showAnswer} />)}
+              <DifferentPortrait key={item.id} item={item} reveal={showAnswer} count={differentOrder.length} />)}
           </div>
         ) : isPictureQuestion ? (
           showAnswer && !isShadow && Array.isArray(entry.pictureAnswers) ? (
@@ -1087,10 +1082,10 @@ const teamQuestionBank = {
     0: {
       question: 'المختلف',
       differentImages: [
-        { id: 'itachi', name: 'إيتاشي', files: ['Itachi', 'ايتاشي', 'إيتاشي', 'Itachi Uchiha'] },
-        { id: 'meimei', name: 'مي مي', files: ['Mei Mei', 'MeiMei', 'Mei-mei', 'Mei_Mei', 'مي مي'] },
-        { id: 'kurapika', name: 'كورابيكا', files: ['Kurapika', 'كورابيكا'] },
-        { id: 'rengoku', name: 'رينغوكو', files: ['Rengoku', 'Kyojuro', 'Rengko', 'Rengku', 'رينغكو', 'رينغوكو', 'رينجوكو'] },
+        { id: 'itachi', name: 'إيتاشي', file: 'Itachi.png' },
+        { id: 'meimei', name: 'مي مي', file: 'Mei Mei.png' },
+        { id: 'kurapika', name: 'كورابيكا', file: 'Kurapika.png' },
+        { id: 'rengoku', name: 'رينغوكو', file: 'Rengoku.png' },
       ],
       differentAnswer: 'kurapika',
       answer: 'الشخص الوحيد الذي لا يستعمل غربان',
@@ -1098,13 +1093,20 @@ const teamQuestionBank = {
     1: {
       question: 'المختلف',
       differentImages: [
-        { id: 'falco', name: 'فالكو', files: ['Falco', 'فالكو', 'Falco Grice'] },
-        { id: 'johan', name: 'يوهان', files: ['Johan', 'يوهان', 'Johan Liebert'] },
-        { id: 'tokito', name: 'توكيتو', files: ['Tokito', 'Muichiro', 'Muichiro Tokito', 'توكيتو'] },
-        { id: 'maki', name: 'ماكي', files: ['Maki', 'ماكي', 'Maki Zenin'] },
+        { id: 'falco', name: 'فالكو', file: 'Falco.png' },
+        { id: 'johan', name: 'يوهان', file: 'Johan.png' },
+        { id: 'tokito', name: 'توكيتو', file: 'Tokito.png' },
+        { id: 'maki', name: 'ماكي', file: 'Maki.png' },
       ],
       differentAnswer: 'falco',
       answer: 'الشخص الوحيد الذي ليس له أخ توأم',
+    },
+    2: {
+      question: 'المختلف',
+      differentImages: ['C', 'D', 'F', 'M', 'X', 'Y'].map(letter => ({ id: letter, letter })),
+      differentFixedOrder: true,
+      differentAnswer: 'Y',
+      answer: 'الحرف الوحيد من بينهم الذي يحمله شخصين',
     },
   },
   'الظل': Object.fromEntries([
