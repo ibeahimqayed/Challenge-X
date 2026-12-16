@@ -467,6 +467,9 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const isCrossword = !!teamNames && Array.isArray(entry?.crossword);
   const isCollectibles = !!teamNames && Array.isArray(entry?.collectibleImages);
   const isPictureQuestion = !!teamNames && typeof entry?.questionImage === 'string';
+  const isShadow = isPictureQuestion && question.image === 'الظل';
+  const shadowAnswer = isShadow && showAnswer ? entry.pictureAnswers?.[0] : null;
+  const displayedPicture = shadowAnswer?.image || entry?.questionImage;
   const isOneForAll = !!teamNames && question.image === 'ون فور ال';
   const isOneForAllVisual = isOneForAll && (isPictureQuestion || isCollectibles || isCrossword);
   const isOneForAllGeneral = isOneForAll && question.points === 100;
@@ -642,7 +645,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       </header>
       <div className="question-content" aria-live="polite" style={(isPictureQuestion || isOneForAllVisual) ? { transform: isOneForAll && !showAnswer ? 'translateY(40px)' : 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : isOneForAllGeneral || (isOneForAll && !showAnswer) ? { transform: 'translateY(0px)' } : undefined}>
         {isPictureQuestion ? (
-          showAnswer && Array.isArray(entry.pictureAnswers) ? (
+          showAnswer && !isShadow && Array.isArray(entry.pictureAnswers) ? (
             <div dir="rtl" style={{ display: 'grid', gridTemplateColumns: entry.pictureAnswers.length === 1 ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', alignItems: 'start', justifyItems: 'center', gap: 'clamp(16px, 4vw, 64px)', width: 'max-content', maxWidth: '100%' }}>
               {entry.pictureAnswers.map(item => (
                 <div key={item.name} style={{ display: 'grid', justifyItems: 'center', gap: 10, minWidth: 0 }}>
@@ -668,7 +671,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
               borderRadius: 0, background: '#111', overflow: 'hidden',
               display: 'grid', placeItems: 'center', padding: 0, cursor: 'zoom-in',
             }}>
-              <img src={entry.questionImage} alt={question.image === 'الظل' ? 'صورة الظل' : 'صورة خمن الشخصية'} draggable={false}
+              <img src={displayedPicture} alt={shadowAnswer?.name || (isShadow ? 'صورة الظل' : 'صورة خمن الشخصية')} draggable={false}
                 style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', display: 'block' }} />
             </button>
             {showAnswer && entry.answer && <p>{entry.answer}</p>}
@@ -738,7 +741,8 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           showAnswer ? (isOneForAllGeneral ? <SingleLineQuestion>{answer || 'لم تُضف الإجابة بعد'}</SingleLineQuestion> : <p>{answer || 'لم تُضف الإجابة بعد'}</p>) : <SingleLineQuestion>{text || 'لم يُضف نص السؤال بعد'}</SingleLineQuestion>
         )}
       </div>
-      <div className="question-actions" style={isOneForAll && !showAnswer ? { transform: 'translateY(40px)' } : !isOneForAll && (isCrossword || isGuessCharacter || isPictureQuestion) ? { paddingBottom: 16, gridTemplateRows: showAnswer ? undefined : 'auto auto', alignSelf: 'end', gap: 6 } : undefined}>
+      <div className="question-actions" style={isShadow ? { display: 'grid', gridTemplateRows: '120px auto', justifyItems: 'center', alignItems: 'center', alignSelf: 'end', paddingBottom: 16, gap: 6 } : isOneForAll && !showAnswer ? { transform: 'translateY(40px)' } : !isOneForAll && (isCrossword || isGuessCharacter || isPictureQuestion) ? { paddingBottom: 16, gridTemplateRows: showAnswer ? undefined : 'auto auto', alignSelf: 'end', gap: 6 } : undefined}>
+      {shadowAnswer && <div className="question-timer" dir="rtl">{shadowAnswer.name}</div>}
       {!showAnswer && (
         <div className={'question-timer' + (secondsLeft <= 10 ? ' question-timer--urgent' : '')}
           role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'} style={isGuessCharacter ? { fontSize: 'calc(clamp(48px, 8vh, 88px) + 16px)', height: 'clamp(48px, 8vh, 88px)', minHeight: 0, transform: 'translateY(8px)' } : isCrossword && !isOneForAll ? { fontSize: 'clamp(48px, 8vh, 88px)', minHeight: 0 } : undefined}>
@@ -756,6 +760,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
 
         </div>
       )}
+        <div style={isShadow ? { display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, whiteSpace: 'nowrap' } : { display: 'contents' }}>
         {showAnswer ? (
           <>
             {teamNames ? teamNames.map((name, index) => (
@@ -775,11 +780,12 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
             setShowAnswer(true);
           }}>الإجابة الصحيحة</button>
         )}
+        </div>
       </div>
       {isPictureQuestion && pictureOverlayOpen && (
         <div role="dialog" aria-modal="true" aria-label={question.image === 'الظل' ? 'صورة الظل المكبرة' : 'صورة خمن الشخصية المكبرة'} onClick={closePictureOverlay}
           style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.82)', display: 'grid', placeItems: 'center' }}>
-          <img src={entry.questionImage} alt={question.image === 'الظل' ? 'صورة الظل' : 'صورة خمن الشخصية'} draggable={false} onClick={event => event.stopPropagation()}
+          <img src={displayedPicture} alt={shadowAnswer?.name || (isShadow ? 'صورة الظل' : 'صورة خمن الشخصية')} draggable={false} onClick={event => event.stopPropagation()}
             style={{ width: 'min(85vh, 90vw)', height: 'min(85vh, 90vw)', objectFit: 'contain', display: 'block', border: '1px solid #B39A63', background: '#111' }} />
           <button type="button" autoFocus aria-label="إغلاق الصورة" onClick={event => { event.stopPropagation(); closePictureOverlay(); }}
             style={{ position: 'absolute', top: 16, right: 16, background: '#171717', color: '#fff', border: '1px solid #B39A63', borderRadius: 6, width: 40, height: 40, fontSize: 26, cursor: 'pointer' }}>×</button>
