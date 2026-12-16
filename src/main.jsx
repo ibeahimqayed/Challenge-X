@@ -404,6 +404,29 @@ function GuessCharacterGrid({ points, images = [], revealImages = false, reveale
   );
 }
 
+// Portrait assets for the odd-one-out challenge, including common file-name variants.
+function DifferentPortrait({ item, reveal }) {
+  const sources = React.useMemo(() => {
+    const names = [...new Set(item.files.flatMap(name => [name, name.toLowerCase(), name.toUpperCase()]))];
+    return ['png', 'webp', 'jpg', 'jpeg', 'PNG', 'JPG'].flatMap(ext => names.map(name =>
+      '/images/' + encodeURIComponent('المختلف') + '/' + encodeURIComponent(name + '.' + ext)));
+  }, [item]);
+  const [sourceIndex, setSourceIndex] = useState(0);
+  return (
+    <div style={{
+      width: 'min(300px, calc((100cqw - 3 * clamp(8px, 1.5vw, 24px)) / 4), calc((100cqh - 2px) * 2 / 3))',
+      aspectRatio: '2 / 3', boxSizing: 'border-box', overflow: 'hidden', border: '2px solid #B39A63',
+      background: '#111', display: 'grid', placeItems: 'center',
+    }}>
+      {sourceIndex < sources.length
+        ? <img src={sources[sourceIndex]} alt={reveal ? item.name : 'صورة الشخصية'} draggable={false}
+            onError={() => setSourceIndex(index => index + 1)}
+            style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', display: 'block' }} />
+        : <span style={{ color: '#aaa', fontSize: 20 }}>الصورة غير متوفرة</span>}
+    </div>
+  );
+}
+
 function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const format = questionFormat(question.index, question.alternateMode);
   const isImageRound = question.alternateMode && question.index === 4;
@@ -470,6 +493,15 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   const isCrossword = !!teamNames && Array.isArray(entry?.crossword);
   const isCollectibles = !!teamNames && Array.isArray(entry?.collectibleImages);
   const isPictureQuestion = !!teamNames && typeof entry?.questionImage === 'string';
+  const isDifferent = !!teamNames && Array.isArray(entry?.differentImages);
+  const [differentOrder] = useState(() => {
+    const images = [...(question.teamEntry?.differentImages || [])];
+    for (let i = images.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [images[i], images[j]] = [images[j], images[i]];
+    }
+    return images;
+  });
   const isShadow = isPictureQuestion && question.image === 'الظل';
   const shadowAnswer = isShadow && showAnswer ? entry.pictureAnswers?.[0] : null;
   const displayedPicture = shadowAnswer?.image || entry?.questionImage;
@@ -639,7 +671,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
   return (
     <section className={'question-screen' + (showAnswer ? ' answer-screen' : '') + (question.alternateMode ? ' alternate-question-mode' : '') + (isImageRound && !showAnswer ? ' image-question-screen' : '')}
       role="dialog" aria-modal="true" aria-labelledby="question-heading"
-      style={{ '--theme-color': question.color, ...(isOneForAll ? { gridTemplateRows: isOneForAllVisual ? 'auto minmax(0, 1fr) ' + oneForAllFooter : 'minmax(0, 1fr) auto ' + oneForAllFooter, overflow: 'hidden', overscrollBehavior: 'none' } : isPictureQuestion ? { gridTemplateRows: 'auto minmax(0, 1fr) auto', padding: '0 clamp(12px, 3vw, 48px)', gap: 8, overflow: 'hidden', overscrollBehavior: 'none' } : (isCrossword || isGuessCharacter) ? { gridTemplateRows: 'auto minmax(0, 1fr) clamp(136px, 17vh, 176px)', padding: '0 clamp(12px, 3vw, 48px)', gap: 4 } : {}) }}
+      style={{ '--theme-color': question.color, ...(isOneForAll ? { gridTemplateRows: isOneForAllVisual ? 'auto minmax(0, 1fr) ' + oneForAllFooter : 'minmax(0, 1fr) auto ' + oneForAllFooter, overflow: 'hidden', overscrollBehavior: 'none' } : (isPictureQuestion || isDifferent) ? { gridTemplateRows: 'auto minmax(0, 1fr) auto', padding: '0 clamp(12px, 3vw, 48px)', gap: 8, overflow: 'hidden', overscrollBehavior: 'none' } : (isCrossword || isGuessCharacter) ? { gridTemplateRows: 'auto minmax(0, 1fr) clamp(136px, 17vh, 176px)', padding: '0 clamp(12px, 3vw, 48px)', gap: 4 } : {}) }}
       onKeyDown={e => {
         if (e.key === 'Escape') { if (pictureOverlayOpen) { e.preventDefault(); e.stopPropagation(); closePictureOverlay(); } else if (collectibleOverlay !== null) setCollectibleOverlay(null); else if (memoryOverlayOpen) setMemoryOverlayOpen(false); else goBack(); }
         if (isImageRound && !showAnswer && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
@@ -665,8 +697,13 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
         <h1 id="question-heading" style={teamNames ? { fontSize: '42px' } : undefined}>{isOneForAll && question.points === 100 ? 'أسئلة عامة' : isCrossword || isCollectibles || isPictureQuestion ? text : isGuessCharacter ? <span style={{ position: 'relative', display: 'inline-block' }}>الذاكرة{showAnswer && renderMemoryAnswerImages()}</span> : question.image}</h1>
         <span className="question-value" style={teamNames ? { fontSize: '42px' } : undefined}>{teamNames ? <bdi className="team-western-digits" lang="en-US" dir="ltr">{question.points}</bdi> : question.points} نقطة</span>
       </header>
-      <div className="question-content" aria-live="polite" style={(isPictureQuestion || isOneForAllVisual) ? { transform: isOneForAll && !showAnswer ? 'translateY(40px)' : 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : isOneForAllGeneral || (isOneForAll && !showAnswer) ? { transform: 'translateY(0px)' } : undefined}>
-        {isPictureQuestion ? (
+      <div className="question-content" aria-live="polite" style={(isPictureQuestion || isDifferent || isOneForAllVisual) ? { transform: isOneForAll && !showAnswer ? 'translateY(40px)' : 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : isOneForAllGeneral || (isOneForAll && !showAnswer) ? { transform: 'translateY(0px)' } : undefined}>
+        {isDifferent ? (
+          <div dir="rtl" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'clamp(8px, 1.5vw, 24px)', width: '100%' }}>
+            {(showAnswer ? differentOrder.filter(item => item.id === entry.differentAnswer) : differentOrder).map(item =>
+              <DifferentPortrait key={item.id} item={item} reveal={showAnswer} />)}
+          </div>
+        ) : isPictureQuestion ? (
           showAnswer && !isShadow && Array.isArray(entry.pictureAnswers) ? (
             <div dir="rtl" style={{ display: 'grid', gridTemplateColumns: entry.pictureAnswers.length === 1 ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', alignItems: 'start', justifyItems: 'center', gap: 'clamp(16px, 4vw, 64px)', width: 'max-content', maxWidth: '100%' }}>
               {entry.pictureAnswers.map(item => (
@@ -763,8 +800,9 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           showAnswer ? (isOneForAllGeneral ? <SingleLineQuestion>{answer || 'لم تُضف الإجابة بعد'}</SingleLineQuestion> : <p>{answer || 'لم تُضف الإجابة بعد'}</p>) : <SingleLineQuestion>{text || 'لم يُضف نص السؤال بعد'}</SingleLineQuestion>
         )}
       </div>
-      <div className="question-actions" style={isShadow ? { display: 'grid', gridTemplateRows: '120px auto', justifyItems: 'center', alignItems: 'center', alignSelf: 'end', paddingBottom: 16, gap: 6 } : isOneForAll && !showAnswer ? { transform: 'translateY(40px)' } : !isOneForAll && (isCrossword || isGuessCharacter || isPictureQuestion) ? { paddingBottom: 16, gridTemplateRows: showAnswer ? undefined : 'auto auto', alignSelf: 'end', gap: 6 } : undefined}>
+      <div className="question-actions" style={(isShadow || isDifferent) ? { display: 'grid', gridTemplateRows: '120px auto', justifyItems: 'center', alignItems: 'center', alignSelf: 'end', paddingBottom: 16, gap: 6 } : isOneForAll && !showAnswer ? { transform: 'translateY(40px)' } : !isOneForAll && (isCrossword || isGuessCharacter || isPictureQuestion) ? { paddingBottom: 16, gridTemplateRows: showAnswer ? undefined : 'auto auto', alignSelf: 'end', gap: 6 } : undefined}>
       {shadowAnswer && <div className="question-timer" dir="rtl" style={{ fontSize: 88 }}><span ref={shadowNameRef} style={{ display: 'block' }}>{shadowAnswer.name}</span></div>}
+      {isDifferent && showAnswer && <div dir="rtl" style={{ display: 'grid', placeItems: 'center', textAlign: 'center', color: '#fff', fontSize: 'clamp(24px, 3vw, 48px)', lineHeight: 1.2, width: '100%' }}>{entry.answer}</div>}
       {!showAnswer && (
         <div className={'question-timer' + (secondsLeft <= 10 ? ' question-timer--urgent' : '')}
           role="timer" aria-label={'الوقت المتبقي: ' + secondsLeft + ' ثانية'} style={isGuessCharacter ? { fontSize: 'calc(clamp(48px, 8vh, 88px) + 16px)', height: 'clamp(48px, 8vh, 88px)', minHeight: 0, transform: 'translateY(8px)' } : isCrossword && !isOneForAll ? { fontSize: 'clamp(48px, 8vh, 88px)', minHeight: 0 } : undefined}>
@@ -782,7 +820,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
 
         </div>
       )}
-        <div ref={isShadow ? shadowButtonsRef : undefined} style={isShadow ? { display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, whiteSpace: 'nowrap' } : { display: 'contents' }}>
+        <div ref={isShadow ? shadowButtonsRef : undefined} style={(isShadow || isDifferent) ? { display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, whiteSpace: 'nowrap' } : { display: 'contents' }}>
         {showAnswer ? (
           <>
             {teamNames ? teamNames.map((name, index) => (
@@ -1045,6 +1083,30 @@ function membersForTeam(index, swapped = false) {
   return teams[swapped ? 1 - index : index].members;
 }
 const teamQuestionBank = {
+  'المختلف': {
+    0: {
+      question: 'المختلف',
+      differentImages: [
+        { id: 'itachi', name: 'إيتاشي', files: ['Itachi', 'ايتاشي', 'إيتاشي', 'Itachi Uchiha'] },
+        { id: 'meimei', name: 'مي مي', files: ['Mei Mei', 'MeiMei', 'Mei-mei', 'Mei_Mei', 'مي مي'] },
+        { id: 'kurapika', name: 'كورابيكا', files: ['Kurapika', 'كورابيكا'] },
+        { id: 'rengoku', name: 'رينغوكو', files: ['Rengoku', 'Kyojuro', 'Rengko', 'Rengku', 'رينغكو', 'رينغوكو', 'رينجوكو'] },
+      ],
+      differentAnswer: 'kurapika',
+      answer: 'الشخص الوحيد الذي لا يستعمل غربان',
+    },
+    1: {
+      question: 'المختلف',
+      differentImages: [
+        { id: 'falco', name: 'فالكو', files: ['Falco', 'فالكو', 'Falco Grice'] },
+        { id: 'johan', name: 'يوهان', files: ['Johan', 'يوهان', 'Johan Liebert'] },
+        { id: 'tokito', name: 'توكيتو', files: ['Tokito', 'Muichiro', 'Muichiro Tokito', 'توكيتو'] },
+        { id: 'maki', name: 'ماكي', files: ['Maki', 'ماكي', 'Maki Zenin'] },
+      ],
+      differentAnswer: 'falco',
+      answer: 'الشخص الوحيد الذي ليس له أخ توأم',
+    },
+  },
   'الظل': Object.fromEntries([
     ['Han', 'هان'],
     ['Grisha', 'غريشا'],
