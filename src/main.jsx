@@ -1465,7 +1465,7 @@ function TeamSection({ onContinue }) {
 // Keep the same media element mounted across the section transition.
 const twistVideoUrls = [
   '/images/Twist-copy.mp4',
-  'https://github.com/ibeahimqayed/Challenge-X/releases/download/Video/Twist-copy.mp4',
+  'https://github.com/ibeahimqayed/Challenge-X/releases/download/Video/Twist-copy.mp4?v=888906055',
 ];
 
 function App() {
