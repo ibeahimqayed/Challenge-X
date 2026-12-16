@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import twistAsset from './twist-asset.json';
 const hamyVoiceUrl = '/images/' + encodeURIComponent('هاميتس.mp3');
 const moriVoiceUrl = '/images/' + encodeURIComponent('موري.MP3');
 
@@ -1503,13 +1504,15 @@ function TeamSection({ onContinue }) {
 
 // Keep the same media element mounted across the section transition.
 const twistVideoUrls = [
-  '/images/Twist-copy.mp4',
-  'https://github.com/ibeahimqayed/Challenge-X/releases/download/Video/Twist-copy.mp4?v=888906055',
+  '/media-cache/Twist-' + twistAsset.id + '.mp4',
+  twistAsset.url + '?v=' + twistAsset.id,
 ];
 
 function App() {
   const [teamResult, setTeamResult] = useState(null);
   const [twistState, setTwistState] = useState('idle');
+  const [twistStalled, setTwistStalled] = useState(false);
+  const twistRetryRef = useRef(null);
   const twistRef = useRef(null);
   const pendingResult = useRef(null);
 
@@ -1532,12 +1535,13 @@ function App() {
   function startTwist(result) {
     if (pendingResult.current) return;
     pendingResult.current = result;
+    setTwistStalled(false);
     setTwistState('video');
     const video = twistRef.current;
     if (!video) { setTwistState('failed'); return; }
     video.loop = false;
     video.muted = false;
-    function trySource(index) {
+    function trySource(index, resumeAt = 0) {
       if (!pendingResult.current) return;
       if (index >= twistVideoUrls.length) {
         video.onerror = null;
@@ -1548,9 +1552,19 @@ function App() {
       function nextSource() {
         if (failed || !pendingResult.current) return;
         failed = true;
-        trySource(index + 1);
+        trySource(index + 1, video.currentTime || resumeAt);
       }
       video.onerror = nextSource;
+      video.onloadedmetadata = () => {
+        if (resumeAt > 0 && Number.isFinite(video.duration)) {
+          try { video.currentTime = Math.min(resumeAt, Math.max(0, video.duration - 0.2)); } catch {}
+        }
+      };
+      twistRetryRef.current = () => {
+        const position = video.currentTime || resumeAt;
+        setTwistStalled(false);
+        trySource(index, position);
+      };
       video.src = twistVideoUrls[index];
       video.play().catch(nextSource);
     }
@@ -1563,6 +1577,8 @@ function App() {
     const result = pendingResult.current;
     if (!result) return;
     pendingResult.current = null;
+    setTwistStalled(false);
+    twistRetryRef.current = null;
     setTeamResult(result);
     setTwistState(continueMusic ? 'music' : 'done');
   }, []);
@@ -1576,10 +1592,30 @@ function App() {
     }
   }, [finishTwist]);
 
-  // Some browsers do not reliably emit ended for remote media.
+  // Detect both end of playback and prolonged buffering, without counting buffering as played time.
   useEffect(() => {
     if (twistState !== 'video') return;
-    const timer = window.setInterval(checkTwistEnd, 200);
+    let lastTime = -1;
+    let lastProgress = performance.now();
+    let attemptedResume = false;
+    const timer = window.setInterval(() => {
+      checkTwistEnd();
+      const video = twistRef.current;
+      if (!pendingResult.current || !video) return;
+      if (Math.abs(video.currentTime - lastTime) > 0.02) {
+        lastTime = video.currentTime;
+        lastProgress = performance.now();
+        attemptedResume = false;
+        setTwistStalled(false);
+        return;
+      }
+      const delay = performance.now() - lastProgress;
+      if (delay >= 4000 && video.paused && !video.ended && !attemptedResume) {
+        attemptedResume = true;
+        video.play().catch(() => {});
+      }
+      if (delay >= 8000) setTwistStalled(true);
+    }, 250);
     return () => window.clearInterval(timer);
   }, [twistState, checkTwistEnd]);
 
@@ -1590,6 +1626,7 @@ function App() {
     const video = twistRef.current;
     if (!video) return;
     video.onerror = null;
+    video.onloadedmetadata = null;
     if (twistState === 'done') {
       video.loop = false;
       video.pause();
@@ -1622,6 +1659,15 @@ function App() {
         style={twistState === 'video'
           ? { position: 'fixed', inset: 0, zIndex: 1000, width: '100%', height: '100%', objectFit: 'contain', background: '#000' }
           : { position: 'fixed', left: '-10px', top: 0, width: '1px', height: '1px', opacity: 0, pointerEvents: 'none' }} />
+      {twistState === 'video' && twistStalled && (
+        <div dir="rtl" role="status" style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
+          zIndex: 1001, background: 'rgba(0,0,0,.85)', color: '#fff', padding: 16, borderRadius: 8,
+          display: 'flex', alignItems: 'center', gap: 12, fontFamily: 'Lalezar, sans-serif', fontSize: 20 }}>
+          <span>جارٍ انتظار الفيديو</span>
+          <button className="team-continue" type="button" onClick={() => twistRetryRef.current?.()}>إعادة المحاولة</button>
+          <button className="team-continue" type="button" onClick={() => finishTwist(false)}>متابعة إلى القسم الثاني</button>
+        </div>
+      )}
       {twistState === 'failed' && (
         <div dir="rtl" role="alert" style={{ position: 'fixed', inset: 0, zIndex: 1001, background: '#000',
           color: '#fff', display: 'grid', placeContent: 'center', gap: '20px', textAlign: 'center',
