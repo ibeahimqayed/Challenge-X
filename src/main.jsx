@@ -643,12 +643,12 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
       <div className="question-content" aria-live="polite" style={(isPictureQuestion || isOneForAllVisual) ? { transform: isOneForAll && !showAnswer ? 'translateY(40px)' : 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0, width: '100%', containerType: 'size', display: 'grid', placeItems: 'center' } : isGuessCharacter ? { transform: 'none', alignSelf: 'stretch', minHeight: 0, minWidth: 0 } : isCrossword ? { transform: 'none', display: 'grid', justifyItems: 'center', gap: 12, minHeight: 0 } : isOneForAllGeneral || (isOneForAll && !showAnswer) ? { transform: 'translateY(0px)' } : undefined}>
         {isPictureQuestion ? (
           showAnswer && Array.isArray(entry.pictureAnswers) ? (
-            <div dir="rtl" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignItems: 'start', justifyItems: 'center', gap: 'clamp(16px, 4vw, 64px)', width: 'max-content', maxWidth: '100%' }}>
+            <div dir="rtl" style={{ display: 'grid', gridTemplateColumns: entry.pictureAnswers.length === 1 ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', alignItems: 'start', justifyItems: 'center', gap: 'clamp(16px, 4vw, 64px)', width: 'max-content', maxWidth: '100%' }}>
               {entry.pictureAnswers.map(item => (
                 <div key={item.name} style={{ display: 'grid', justifyItems: 'center', gap: 10, minWidth: 0 }}>
                   <span style={{ color: '#CFB681', fontSize: 'clamp(24px, 3.5vh, 42px)', lineHeight: 1.15, textAlign: 'center' }}>{item.name}</span>
                   <div style={{
-                    width: 'min(55vh, 40vw, 520px, calc((100cqw - 64px) / 2), calc(100cqh - 62px))',
+                    width: entry.pictureAnswers.length === 1 ? 'min(55vh, 80vw, 580px, 100cqw, calc(100cqh - 62px))' : 'min(55vh, 40vw, 520px, calc((100cqw - 64px) / 2), calc(100cqh - 62px))',
                     aspectRatio: '1 / 1', position: 'relative', boxSizing: 'border-box',
                     border: '2px solid #B39A63', borderRadius: 0, background: '#111',
                     overflow: 'hidden', display: 'grid', placeItems: 'center',
@@ -662,13 +662,13 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
             </div>
           ) : (
           <div style={{ display: 'grid', justifyItems: 'center', gap: 12 }}>
-            <button type="button" ref={pictureTriggerRef} aria-label="تكبير صورة خمن الشخصية" onClick={() => setPictureOverlayOpen(true)} style={{
+            <button type="button" ref={pictureTriggerRef} aria-label={question.image === 'الظل' ? 'تكبير صورة الظل' : 'تكبير صورة خمن الشخصية'} onClick={() => setPictureOverlayOpen(true)} style={{
               width: 'min(55vh, 80vw, 580px, 100cqw, calc(100cqh - 2px))', aspectRatio: '1 / 1',
               boxSizing: 'border-box', border: '2px solid #B39A63',
               borderRadius: 0, background: '#111', overflow: 'hidden',
               display: 'grid', placeItems: 'center', padding: 0, cursor: 'zoom-in',
             }}>
-              <img src={entry.questionImage} alt="صورة خمن الشخصية" draggable={false}
+              <img src={entry.questionImage} alt={question.image === 'الظل' ? 'صورة الظل' : 'صورة خمن الشخصية'} draggable={false}
                 style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', display: 'block' }} />
             </button>
             {showAnswer && entry.answer && <p>{entry.answer}</p>}
@@ -777,9 +777,9 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
         )}
       </div>
       {isPictureQuestion && pictureOverlayOpen && (
-        <div role="dialog" aria-modal="true" aria-label="صورة خمن الشخصية المكبرة" onClick={closePictureOverlay}
+        <div role="dialog" aria-modal="true" aria-label={question.image === 'الظل' ? 'صورة الظل المكبرة' : 'صورة خمن الشخصية المكبرة'} onClick={closePictureOverlay}
           style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.82)', display: 'grid', placeItems: 'center' }}>
-          <img src={entry.questionImage} alt="صورة خمن الشخصية" draggable={false} onClick={event => event.stopPropagation()}
+          <img src={entry.questionImage} alt={question.image === 'الظل' ? 'صورة الظل' : 'صورة خمن الشخصية'} draggable={false} onClick={event => event.stopPropagation()}
             style={{ width: 'min(85vh, 90vw)', height: 'min(85vh, 90vw)', objectFit: 'contain', display: 'block', border: '1px solid #B39A63', background: '#111' }} />
           <button type="button" autoFocus aria-label="إغلاق الصورة" onClick={event => { event.stopPropagation(); closePictureOverlay(); }}
             style={{ position: 'absolute', top: 16, right: 16, background: '#171717', color: '#fff', border: '1px solid #B39A63', borderRadius: 6, width: 40, height: 40, fontSize: 26, cursor: 'pointer' }}>×</button>
@@ -1012,6 +1012,18 @@ function membersForTeam(index, swapped = false) {
   return teams[swapped ? 1 - index : index].members;
 }
 const teamQuestionBank = {
+  'الظل': Object.fromEntries([
+    ['Han', 'هان'],
+    ['Grisha', 'غريشا'],
+    ['Tengen', 'تينغن'],
+    ['Rojuro', 'روز'],
+  ].map(([file, name], index) => [index, {
+    question: 'الظل',
+    questionImage: '/images/' + encodeURIComponent('الظل') + '/' + file + '.png',
+    pictureAnswers: [
+      { name, image: '/images/' + encodeURIComponent('الظل') + '/' + file + '2.png' },
+    ],
+  }])),
   'خمن الشخصية': {
     0: {
       question: 'الذاكرة',
