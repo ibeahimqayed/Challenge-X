@@ -414,7 +414,7 @@ function DifferentPortrait({ item, reveal, count = 4 }) {
     }}>
       {item.letter
         ? <span dir="ltr" style={{ color: '#fff', font: '400 clamp(64px, 12vh, 144px)/1 Arial, sans-serif' }}>{item.letter}</span>
-        : <img src={'/images/' + encodeURIComponent('المختلف') + '/' + encodeURIComponent(item.file)}
+        : <img src={'/images/' + encodeURIComponent(item.folder || 'المختلف') + '/' + encodeURIComponent(item.file)}
             alt={reveal ? item.name : 'صورة الشخصية'} draggable={false}
             style={{ width: '100%', height: '100%', minHeight: 0, objectFit: 'contain', display: 'block' }} />}
     </div>
@@ -1107,6 +1107,19 @@ const teamQuestionBank = {
       differentFixedOrder: true,
       differentAnswer: 'Y',
       answer: 'الحرف الوحيد من بينهم الذي يحمله شخصين',
+    },
+    3: {
+      question: 'المختلف',
+      differentImages: [
+        { id: 'blue-pegasus', name: 'بلو بيغاسوس', file: 'Blue Pegasus.png' },
+        { id: 'oracion-seis', name: 'أوراسيون سيس', file: 'Oración Seis.png' },
+        { id: 'phantom-lord', name: 'فانتوم لورد', file: 'Phantom Lord.png' },
+        { id: 'quatro-cerberus', name: 'كواترو سيربيروس', file: 'Quatro Cerberus.png' },
+        { id: 'red-lizard', name: 'ريد ليزارد', file: 'Red Lizard.png' },
+        { id: 'twilight-ogre', name: 'توايلايت أوغر', file: 'Twilight Ogre.png' },
+      ].map(item => ({ ...item, folder: 'المختلف4' })),
+      differentAnswer: 'oracion-seis',
+      answer: 'النقابة الوحيدة المظلمة',
     },
   },
   'الظل': Object.fromEntries([
