@@ -1099,7 +1099,7 @@ const teamQuestionBank = {
         { id: 'maki', name: 'ماكي', file: 'Maki.png' },
       ],
       differentAnswer: 'falco',
-      answer: 'الشخص الوحيد الذي ليس له أخ توأم',
+      answer: 'الشخص الوحيد الذي ليس له توأم',
     },
     2: {
       question: 'المختلف',
