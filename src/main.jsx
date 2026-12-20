@@ -359,7 +359,7 @@ function GuessCharacterGrid({ points, images = [], revealImages = false, reveale
   const rowCount = layout.rows.length;
   let nextIndex = 0;
   return (
-    <div dir="ltr" aria-label="شبكة صور خمن الشخصية" style={{
+    <div dir="ltr" aria-label="شبكة صور الذاكرة" style={{
       width: '100%', height: '100%', minWidth: 0, minHeight: 0,
       containerType: 'size', display: 'grid', placeItems: 'center',
     }}>
@@ -436,7 +436,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
     return () => { images.length = 0; };
   }, [isImageRound, imagePath]);
   const [showAnswer, setShowAnswer] = useState(false);
-  const isGuessCharacter = !!teamNames && question.image === 'خمن الشخصية';
+  const isGuessCharacter = !!teamNames && question.image === 'الذاكرة';
   const [memoryPhase, setMemoryPhase] = useState('ready');
   const [memoryOrder, setMemoryOrder] = useState([]);
   const [memoryShownCount, setMemoryShownCount] = useState(0);
@@ -1062,7 +1062,7 @@ function IndividualSection({ initialScores, teamResult, onFirstQuestion, skipInt
   );
 }
 // Team section and durable first-section data, independent of the individual board.
-const teamCategories = ['خمن الشخصية', 'المختلف', 'ون فور ال', 'الظل'];
+const teamCategories = ['الذاكرة', 'المختلف', 'ون فور ال', 'الظل'];
 const teamQuestionValues = [100, 100, 300, 300, 500];
 function teamValuesFor(category) {
   return category === 'الظل' || category === 'المختلف' ? teamQuestionValues.slice(0, 4) : teamQuestionValues;
@@ -1134,7 +1134,7 @@ const teamQuestionBank = {
       { name, image: '/images/' + encodeURIComponent('الظل') + '/' + file + '2.png' },
     ],
   }])),
-  'خمن الشخصية': {
+  'الذاكرة': {
     0: {
       question: 'الذاكرة',
       answer: 'غون',
@@ -1215,6 +1215,9 @@ function readTeamData() {
         const oldKey = 'ون فول ال:' + i;
         const newKey = 'ون فور ال:' + i;
         if (stored.used[oldKey] && !stored.used[newKey]) stored.used[newKey] = stored.used[oldKey];
+        const oldMemoryKey = 'خمن الشخصية:' + i;
+        const newMemoryKey = 'الذاكرة:' + i;
+        if (stored.used[oldMemoryKey] && !stored.used[newMemoryKey]) stored.used[newMemoryKey] = stored.used[oldMemoryKey];
       }
     }
     if (!stored || typeof stored !== 'object') return defaults;
@@ -1556,7 +1559,7 @@ function TeamSection({ onContinue, onSkipVideo }) {
         <div className="team-category-board">
           {teamCategories.map(category => (
             <section key={category} className="team-category">
-              <h2>{category === 'خمن الشخصية' ? 'الذاكرة' : category}</h2>
+              <h2>{category}</h2>
               <div className="team-question-grid">
                 {teamValuesFor(category).length === 4 && (
                   <button type="button" className="team-question-tile team-question-tile--unavailable"
