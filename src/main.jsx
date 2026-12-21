@@ -1124,12 +1124,12 @@ const teamQuestionBank = {
     ['Han', 'هان'],
     ['Grisha', 'غريشا'],
     ['Tengen', 'تينغن'],
-    ['Rojuro', 'روجورو'],
-  ].map(([file, name], index) => [index, {
+    ['Sajin', 'ساجين', 'Sajin12.png'],
+  ].map(([file, name, answerFile = file + '2.png'], index) => [index, {
     question: 'الظل',
     questionImage: '/images/' + encodeURIComponent('الظل') + '/' + file + '.png',
     pictureAnswers: [
-      { name, image: '/images/' + encodeURIComponent('الظل') + '/' + file + '2.png' },
+      { name, image: '/images/' + encodeURIComponent('الظل') + '/' + answerFile },
     ],
   }])),
   'الذاكرة': {
