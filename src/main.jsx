@@ -938,18 +938,8 @@ function playerScreenIsFullscreen() {
     (Math.abs(window.innerWidth - window.screen.width) <= 3 && Math.abs(window.innerHeight - window.screen.height) <= 3));
 }
 
-function PlayerVideo({ name, onClose }) {
-  const dialogRef = useRef(null);
-  const videoRef = useRef(null);
-  const [failed, setFailed] = useState(false);
+function useVideoFullscreen() {
   const [isFullscreen, setIsFullscreen] = useState(playerScreenIsFullscreen);
-  const asset = playerVideoAssets[playerVideoFiles[name]];
-  const videoUrl = '/media-cache/' + asset.cacheFile;
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
-    return () => { if (dialog?.open) dialog.close(); };
-  }, []);
   useEffect(() => {
     const mediaQuery = window.matchMedia('(display-mode: fullscreen)');
     const update = () => setIsFullscreen(playerScreenIsFullscreen());
@@ -963,28 +953,48 @@ function PlayerVideo({ name, onClose }) {
       mediaQuery.removeEventListener('change', update);
     };
   }, []);
+  return isFullscreen;
+}
+
+function handleVideoPlaybackKey(event, video, onPauseChange) {
+  if (!video || event.ctrlKey || event.altKey || event.metaKey) return;
+  const key = event.code === 'Space' ? ' ' : event.key;
+  if (![' ', 'ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft'].includes(key)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (key === ' ') {
+    if (event.repeat) return;
+    const pause = !video.paused;
+    onPauseChange?.(pause);
+    if (pause) video.pause();
+    else video.play().catch(() => {});
+  } else if (key === 'ArrowUp' || key === 'ArrowDown') {
+    const step = key === 'ArrowUp' ? 0.1 : -0.1;
+    video.volume = Math.max(0, Math.min(1, Math.round((video.volume + step) * 10) / 10));
+    if (key === 'ArrowUp') video.muted = false;
+  } else if (Number.isFinite(video.duration)) {
+    const step = key === 'ArrowRight' ? 5 : -5;
+    video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + step));
+  }
+}
+
+function PlayerVideo({ name, onClose }) {
+  const dialogRef = useRef(null);
+  const videoRef = useRef(null);
+  const [failed, setFailed] = useState(false);
+  const isFullscreen = useVideoFullscreen();
+  const asset = playerVideoAssets[playerVideoFiles[name]];
+  const videoUrl = '/media-cache/' + asset.cacheFile;
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, []);
   useLayoutEffect(() => {
     if (isFullscreen) videoRef.current?.focus();
   }, [isFullscreen]);
   function handlePlaybackKey(event) {
-    const video = videoRef.current;
-    if (!video || event.ctrlKey || event.altKey || event.metaKey) return;
-    const key = event.code === 'Space' ? ' ' : event.key;
-    if (![' ', 'ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft'].includes(key)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (key === ' ') {
-      if (event.repeat) return;
-      if (video.paused) video.play().catch(() => {});
-      else video.pause();
-    } else if (key === 'ArrowUp' || key === 'ArrowDown') {
-      const step = key === 'ArrowUp' ? 0.1 : -0.1;
-      video.volume = Math.max(0, Math.min(1, Math.round((video.volume + step) * 10) / 10));
-      if (key === 'ArrowUp') video.muted = false;
-    } else if (Number.isFinite(video.duration)) {
-      const step = key === 'ArrowRight' ? 5 : -5;
-      video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + step));
-    }
+    handleVideoPlaybackKey(event, videoRef.current);
   }
   return (
     <dialog ref={dialogRef} onKeyDownCapture={handlePlaybackKey} aria-label={'مقطع ' + name} onCancel={event => { event.preventDefault(); onClose(); }}
@@ -1685,25 +1695,11 @@ function App() {
   const [skipIntro, setSkipIntro] = useState(false);
   const [twistState, setTwistState] = useState('idle');
   const [twistStalled, setTwistStalled] = useState(false);
+  const isFullscreen = useVideoFullscreen();
+  const twistUserPausedRef = useRef(false);
   const twistRetryRef = useRef(null);
   const twistRef = useRef(null);
   const pendingResult = useRef(null);
-
-  useEffect(() => {
-    if (twistState !== 'video' && twistState !== 'music') return;
-    function toggleTwistMute(event) {
-      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
-      if (event.code !== 'KeyM' && event.key?.toLowerCase() !== 'm') return;
-      if (event.target instanceof HTMLElement &&
-          (event.target.isContentEditable || event.target.closest('input, textarea, select'))) return;
-      const video = twistRef.current;
-      if (!video) return;
-      event.preventDefault();
-      video.muted = !video.muted;
-    }
-    window.addEventListener('keydown', toggleTwistMute);
-    return () => window.removeEventListener('keydown', toggleTwistMute);
-  }, [twistState]);
 
   function skipTwist(result) {
     setSkipIntro(true);
@@ -1714,6 +1710,7 @@ function App() {
   function startTwist(result) {
     if (pendingResult.current) return;
     pendingResult.current = result;
+    twistUserPausedRef.current = false;
     setTwistStalled(false);
     setTwistState('video');
     const video = twistRef.current;
@@ -1745,7 +1742,9 @@ function App() {
         trySource(index, position);
       };
       video.src = twistVideoUrls[index];
-      video.play().catch(nextSource);
+      video.play().catch(error => {
+        if (!twistUserPausedRef.current && error?.name !== 'AbortError') nextSource();
+      });
     }
     // Start from the user's click so the browser permits playback with sound.
     trySource(0);
@@ -1756,11 +1755,40 @@ function App() {
     const result = pendingResult.current;
     if (!result) return;
     pendingResult.current = null;
+    twistUserPausedRef.current = false;
     setTwistStalled(false);
     twistRetryRef.current = null;
     setTeamResult(result);
     setTwistState(continueMusic ? 'music' : 'done');
   }, []);
+
+  useEffect(() => {
+    if (twistState !== 'video' && twistState !== 'music') return;
+    function handleTwistKey(event) {
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.target instanceof HTMLElement &&
+          (event.target.isContentEditable || event.target.closest('input, textarea, select'))) return;
+      const video = twistRef.current;
+      if (!video) return;
+      if (event.code === 'KeyM' || event.key?.toLowerCase() === 'm') {
+        event.preventDefault();
+        if (!event.repeat) video.muted = !video.muted;
+        return;
+      }
+      if (twistState !== 'video') return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (!event.repeat) finishTwist(false);
+        return;
+      }
+      handleVideoPlaybackKey(event, video, paused => {
+        twistUserPausedRef.current = paused;
+        setTwistStalled(false);
+      });
+    }
+    window.addEventListener('keydown', handleTwistKey, true);
+    return () => window.removeEventListener('keydown', handleTwistKey, true);
+  }, [twistState, finishTwist]);
 
   const checkTwistEnd = React.useCallback(() => {
     const video = twistRef.current;
@@ -1781,6 +1809,13 @@ function App() {
       checkTwistEnd();
       const video = twistRef.current;
       if (!pendingResult.current || !video) return;
+      if (twistUserPausedRef.current) {
+        lastTime = video.currentTime;
+        lastProgress = performance.now();
+        attemptedResume = false;
+        setTwistStalled(false);
+        return;
+      }
       if (Math.abs(video.currentTime - lastTime) > 0.02) {
         lastTime = video.currentTime;
         lastProgress = performance.now();
@@ -1838,6 +1873,11 @@ function App() {
         style={twistState === 'video'
           ? { position: 'fixed', inset: 0, zIndex: 1000, width: '100%', height: '100%', objectFit: 'contain', background: '#000' }
           : { position: 'fixed', left: '-10px', top: 0, width: '1px', height: '1px', opacity: 0, pointerEvents: 'none' }} />
+      {twistState === 'video' && !isFullscreen && (
+        <button type="button" className="question-back" aria-label="إغلاق المقطع الانتقالي" title="إغلاق المقطع الانتقالي"
+          style={{ position: 'fixed', zIndex: 1002, color: '#fff', borderColor: '#fff', background: 'rgba(0,0,0,.7)' }}
+          onClick={() => finishTwist(false)}>×</button>
+      )}
       {twistState === 'video' && twistStalled && (
         <div dir="rtl" role="status" style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
           zIndex: 1001, background: 'rgba(0,0,0,.85)', color: '#fff', padding: 16, borderRadius: 8,
