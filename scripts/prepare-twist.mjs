@@ -50,5 +50,5 @@ async function prepare(asset) {
   }
 }
 const results = await Promise.all(Object.values(assets).map(prepare));
-if (results.every(Boolean)) console.log('[Twist] Video and music ready for synchronized offline playback.');
-else console.warn('[Twist] Download both files before playing the transition.');
+if (results.every(Boolean)) console.log('[Twist] Local video ready for offline playback.');
+else console.warn('[Twist] Download the video before playing the transition.');
