@@ -239,13 +239,16 @@ function resolveAttempt(game, correct, expected) {
     used: { ...game.used, [questionKey(active)]: correct ? 'answered' : 'unanswered' } };
 }
 
-function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay, onOpenQuestion, score, onScoreChange, used, isCurrent, ready, roundIndex, hideScore = false }) {
+function Poster({ image, name, color, posterOffset = 0, closed, delay, nameDelay, onOpenQuestion, onPlayVideo, score, onScoreChange, used, isCurrent, ready, roundIndex, hideScore = false }) {
   const [ratio, setRatio] = useState(4 / 9);
   return (
     <section className={'opening-card' + (isCurrent && ready ? ' is-current' : '')} style={{ '--theme-color': color, '--poster-offset': `${posterOffset}px`, '--poster-ratio': ratio, '--curtain-delay': `${delay}ms`, '--name-delay': `${nameDelay}ms` }}>
       <div className="player-identity">
         <h2 className="opening-name" style={{ color }}>{name}</h2>
-        <img className="player-avatar" style={name === 'حسين' ? { objectPosition: '50% calc(25% + 5px)' } : undefined} src={'/images/' + encodeURIComponent(name + '.png')} alt={name} />
+        <button type="button" disabled={!ready} onClick={() => onPlayVideo(name)} aria-label={'تشغيل مقطع ' + name}
+          title={'تشغيل مقطع ' + name} style={{ width: 'var(--avatar-size)', height: 'var(--avatar-size)', flex: '0 0 var(--avatar-size)', display: 'grid', placeItems: 'center', padding: 0, border: 0, borderRadius: '50%', background: 'transparent', cursor: ready ? 'pointer' : 'default' }}>
+          <img className="player-avatar" style={{ display: 'block', ...(name === 'حسين' ? { objectPosition: '50% calc(25% + 5px)' } : {}) }} src={'/images/' + encodeURIComponent(name + '.png')} alt={name} />
+        </button>
         <input className="player-score" data-player={name} style={{ visibility: hideScore ? 'hidden' : undefined }} type="text" inputMode="numeric"
           aria-label={'نقاط ' + name} value={score} disabled={!ready}
           onFocus={e => e.currentTarget.select()}
@@ -922,11 +925,42 @@ function BoardScoreTransfer({ result, ready, boardRef, onDone }) {
   );
 }
 
+const playerVideoFiles = {
+  'علي': 'A.mp4',
+  'مهند': 'M.mp4',
+  'حسين': 'H.mp4',
+  'يحيى': 'Y.mp4',
+};
+
+function PlayerVideo({ name, onClose }) {
+  const dialogRef = useRef(null);
+  const [failed, setFailed] = useState(false);
+  const videoUrl = 'https://github.com/ibeahimqayed/Challenge-X/releases/download/Video/' + playerVideoFiles[name];
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, []);
+  return (
+    <dialog ref={dialogRef} aria-label={'مقطع ' + name} onCancel={event => { event.preventDefault(); onClose(); }}
+      style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', maxWidth: 'none', maxHeight: 'none', margin: 0, padding: 0, border: 0, overflow: 'hidden', background: '#000', color: '#fff' }}>
+      {!failed ? <video src={videoUrl} autoPlay controls playsInline onEnded={onClose} onError={() => setFailed(true)}
+        style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', background: '#000' }} />
+        : <div role="alert" dir="rtl" style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center', fontFamily: 'Lalezar, sans-serif', fontSize: 26 }}>
+            تعذر تشغيل مقطع {name} ({playerVideoFiles[name]})
+          </div>}
+      <button type="button" className="question-back" autoFocus aria-label="إغلاق المقطع" title="إغلاق المقطع"
+        style={{ zIndex: 2, color: '#fff', borderColor: '#fff', background: 'rgba(0,0,0,.7)' }} onClick={onClose}>×</button>
+    </dialog>
+  );
+}
+
 function IndividualSection({ initialScores, teamResult, onFirstQuestion, skipIntro = false }) {
   const boardRef = useRef(null);
   const [transferDone, setTransferDone] = useState(skipIntro || !teamResult);
   const finishScoreTransfer = React.useCallback(() => setTransferDone(true), []);
   const [alternateQuestionMode, setAlternateQuestionMode] = useState(false);
+  const [playerVideo, setPlayerVideo] = useState(null);
   const [game, setGame] = useState(() => {
     const delays = skipIntro ? randomCurtainDelays(cards.length) : [];
     const order = skipIntro ? cards.map((_, i) => i).sort((a, b) => delays[a] - delays[b]) : [];
@@ -1002,8 +1036,13 @@ function IndividualSection({ initialScores, teamResult, onFirstQuestion, skipInt
       nameDelays: next ? randomCurtainDelays(cards.length) : Array(cards.length).fill(0),
     });
   }
+  function playPlayerVideo(name) {
+    if (!closed || !ready || !transferDone || activeQuestion || playerVideo || !playerVideoFiles[name]) return;
+    onFirstQuestion?.(); // Stop the transition music before playing a player video.
+    setPlayerVideo(name);
+  }
   function openQuestion(question) {
-    if (!ready || !transferDone || finished) return;
+    if (!ready || !transferDone || finished || playerVideo) return;
     setGame(g => {
       if (g.active || !g.order.length || g.used[questionKey(question)] ||
         question.index !== nextQuestionIndex(g.used, cards, questionValues.length)) return g;
@@ -1043,7 +1082,7 @@ function IndividualSection({ initialScores, teamResult, onFirstQuestion, skipInt
       <main ref={boardRef} className="opening" aria-hidden={activeQuestion ? true : undefined}
         style={{ visibility: activeQuestion ? 'hidden' : undefined, '--last-curtain-delay': `${Math.max(0, ...delays)}ms`, '--last-question-delay': `${Math.max(0, ...nameDelays)}ms` }}>
         {cards.map((card, index) => <Poster key={card.image} {...card} closed={closed}
-          delay={delays[index]} nameDelay={nameDelays[index]} onOpenQuestion={openQuestion}
+          delay={delays[index]} nameDelay={nameDelays[index]} onOpenQuestion={openQuestion} onPlayVideo={playPlayerVideo}
           score={game.scores[index]} onScoreChange={value => changeScore(index, value)}
           used={game.used} roundIndex={roundIndex} hideScore={!transferDone} ready={ready && transferDone && !activeQuestion} isCurrent={!finished && currentIndex === index} />)}
         {teamResult && closed && ready && !transferDone && <BoardScoreTransfer result={teamResult} ready={ready} boardRef={boardRef} onDone={finishScoreTransfer} />}
@@ -1056,6 +1095,7 @@ function IndividualSection({ initialScores, teamResult, onFirstQuestion, skipInt
       )}
       {activeQuestion && currentPlayer && <QuestionScreen key={questionKey(activeQuestion)} question={activeQuestion}
         onClose={closeQuestion} onResolve={(correct, expected) => setGame(g => resolveAttempt(g, correct, expected))} />}
+      {playerVideo && <PlayerVideo key={playerVideo} name={playerVideo} onClose={() => setPlayerVideo(null)} />}
     </>
   );
 }
