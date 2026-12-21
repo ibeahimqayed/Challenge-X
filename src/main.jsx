@@ -1675,10 +1675,7 @@ function TeamSection({ onContinue, onSkipVideo }) {
         </div>
         <footer className="team-section-footer">
           <span role="status">{completed === total ? 'انتهت أسئلة القسم الأول' : null}</span>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
-            <button type="button" className="team-continue" onClick={() => continueToIndividual(false)}>النهاية</button>
-            <button type="button" className="team-continue" onClick={() => continueToIndividual(true)}>تخطي الفيديو</button>
-          </div>
+          <button type="button" className="team-continue" onClick={() => continueToIndividual(false)}>النهاية</button>
         </footer>
       </main>
       {active && <QuestionScreen key={active.teamKey} question={active}
