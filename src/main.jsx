@@ -1058,9 +1058,12 @@ function IndividualSection({ initialScores, teamResult, onFirstQuestion, skipInt
     return () => window.clearTimeout(timer);
   }, [closed, delays, nameDelays, skipIntro]);
 
+  // Hide the manual control while the automatic curtain reveal is pending.
+  const autoCurtainPending = Boolean(teamResult) && !closed && game.order.length === 0;
+
   // Automatically reveal the individual board once it has painted after the video.
   useEffect(() => {
-    if (!teamResult || closed || game.order.length) return;
+    if (!autoCurtainPending) return;
     const timer = window.setTimeout(() => {
       const nextDelays = randomCurtainDelays(cards.length);
       const order = cards.map((_, i) => i).sort((i, j) => nextDelays[i] - nextDelays[j]);
@@ -1073,7 +1076,7 @@ function IndividualSection({ initialScores, teamResult, onFirstQuestion, skipInt
       });
     }, 150);
     return () => window.clearTimeout(timer);
-  }, [teamResult, closed, game.order.length]);
+  }, [autoCurtainPending]);
 
   function toggleCurtains() {
     const next = !closed;
@@ -1130,7 +1133,7 @@ function IndividualSection({ initialScores, teamResult, onFirstQuestion, skipInt
           </button>
         </div>
       )}
-      {!closed && !activeQuestion && <button className="curtain-toggle" type="button" aria-pressed={false}
+      {!autoCurtainPending && !closed && !activeQuestion && <button className="curtain-toggle" type="button" aria-pressed={false}
         onClick={toggleCurtains}>
         إنزال الستائر
       </button>}
