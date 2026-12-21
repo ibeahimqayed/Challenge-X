@@ -1684,22 +1684,95 @@ function TeamSection({ onContinue, onSkipVideo }) {
   );
 }
 
-// Keep the same media element mounted across the section transition.
-const twistVideoUrls = [
-  '/media-cache/Twist-' + twistAsset.id + '.mp4',
-  twistAsset.url + '?v=' + twistAsset.id,
-];
+// Both transition files are downloaded locally before the development server starts.
+const twistVideoUrl = '/media-cache/' + twistAsset.video.cacheFile;
+const twistAudioUrl = '/media-cache/' + twistAsset.audio.cacheFile;
+const TWIST_AUDIO_LEAD = 2;
+const TWIST_SYNC_TOLERANCE = 0.25;
+
+function musicPosition(elapsed, duration) {
+  if (!Number.isFinite(duration) || duration <= 0) return Math.max(0, elapsed);
+  return ((elapsed % duration) + duration) % duration;
+}
+
+function setMediaTime(media, time) {
+  if (!media || !Number.isFinite(time)) return;
+  try {
+    const bounded = Number.isFinite(media.duration)
+      ? Math.min(media.duration, Math.max(0, time)) : Math.max(0, time);
+    if (Math.abs(media.currentTime - bounded) > 0.025) media.currentTime = bounded;
+  } catch { /* The next synchronization tick will try again when metadata is available. */ }
+}
+
+function alignTwistMusic(audio, elapsed, force = false) {
+  if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+  const target = musicPosition(elapsed, audio.duration);
+  const difference = Math.abs(audio.currentTime - target);
+  const drift = Math.min(difference, Math.max(0, audio.duration - difference));
+  if (drift > (force ? 0.025 : TWIST_SYNC_TOLERANCE)) setMediaTime(audio, target);
+}
 
 function App() {
   const [teamResult, setTeamResult] = useState(null);
   const [skipIntro, setSkipIntro] = useState(false);
   const [twistState, setTwistState] = useState('idle');
   const [twistStalled, setTwistStalled] = useState(false);
+  const [twistVideoStarted, setTwistVideoStarted] = useState(false);
   const isFullscreen = useVideoFullscreen();
   const twistUserPausedRef = useRef(false);
-  const twistRetryRef = useRef(null);
+  const twistVideoStartedRef = useRef(false);
+  const twistPlayBlockedRef = useRef(false);
+  const playRequests = useRef(new Set());
   const twistRef = useRef(null);
+  const twistAudioRef = useRef(null);
   const pendingResult = useRef(null);
+
+  function markVideoStarted(started) {
+    twistVideoStartedRef.current = started;
+    setTwistVideoStarted(started);
+  }
+
+  function pausePair() {
+    twistRef.current?.pause();
+    twistAudioRef.current?.pause();
+  }
+
+  function playMedia(media) {
+    if (!media || !media.paused || twistPlayBlockedRef.current || playRequests.current.has(media)) return;
+    playRequests.current.add(media);
+    media.play().catch(error => {
+      if (error?.name === 'AbortError' || !pendingResult.current || twistUserPausedRef.current) return;
+      twistPlayBlockedRef.current = true;
+      setTwistStalled(true);
+    }).finally(() => playRequests.current.delete(media));
+  }
+
+  function failTwist() {
+    if (!pendingResult.current) return;
+    twistPlayBlockedRef.current = true;
+    pausePair();
+    setTwistStalled(false);
+    setTwistState('failed');
+  }
+
+  const finishTwist = React.useCallback((continueMusic) => {
+    const result = pendingResult.current;
+    if (!result) return;
+    pendingResult.current = null;
+    twistUserPausedRef.current = false;
+    twistPlayBlockedRef.current = false;
+    setTwistStalled(false);
+    twistRef.current?.pause();
+    const music = twistAudioRef.current;
+    if (continueMusic && music) {
+      music.loop = true;
+      if (music.paused) music.play().catch(() => {});
+    } else {
+      music?.pause();
+    }
+    setTeamResult(result);
+    setTwistState(continueMusic ? 'music' : 'done');
+  }, []);
 
   function skipTwist(result) {
     setSkipIntro(true);
@@ -1711,56 +1784,58 @@ function App() {
     if (pendingResult.current) return;
     pendingResult.current = result;
     twistUserPausedRef.current = false;
+    twistPlayBlockedRef.current = false;
+    markVideoStarted(false);
     setTwistStalled(false);
-    setTwistState('video');
     const video = twistRef.current;
-    if (!video) { setTwistState('failed'); return; }
-    video.loop = false;
-    video.muted = false;
-    function trySource(index, resumeAt = 0) {
-      if (!pendingResult.current) return;
-      if (index >= twistVideoUrls.length) {
-        video.onerror = null;
-        setTwistState('failed');
-        return;
-      }
-      let failed = false;
-      function nextSource() {
-        if (failed || !pendingResult.current) return;
-        failed = true;
-        trySource(index + 1, video.currentTime || resumeAt);
-      }
-      video.onerror = nextSource;
-      video.onloadedmetadata = () => {
-        if (resumeAt > 0 && Number.isFinite(video.duration)) {
-          try { video.currentTime = Math.min(resumeAt, Math.max(0, video.duration - 0.2)); } catch {}
-        }
-      };
-      twistRetryRef.current = () => {
-        const position = video.currentTime || resumeAt;
-        setTwistStalled(false);
-        trySource(index, position);
-      };
-      video.src = twistVideoUrls[index];
-      video.play().catch(error => {
-        if (!twistUserPausedRef.current && error?.name !== 'AbortError') nextSource();
-      });
+    const audio = twistAudioRef.current;
+    if (!video || !audio || video.error || audio.error) {
+      failTwist();
+      return;
     }
-    // Start from the user's click so the browser permits playback with sound.
-    trySource(0);
+    pausePair();
+    setMediaTime(video, 0);
+    setMediaTime(audio, 0);
+    video.loop = false;
+    // The MP4's own sound stays at its original volume; only the MP3 responds to volume keys.
+    audio.loop = true;
+    audio.muted = false;
+    setTwistState('video');
+    // Music begins directly from the user's click. Video waits for two seconds of actual music playback.
+    playMedia(audio);
   }
 
-  // Reveal section two at 60 seconds while the same video keeps playing as audio.
-  const finishTwist = React.useCallback((continueMusic) => {
-    const result = pendingResult.current;
-    if (!result) return;
-    pendingResult.current = null;
+  function retryTwist() {
+    twistPlayBlockedRef.current = false;
     twistUserPausedRef.current = false;
     setTwistStalled(false);
-    twistRetryRef.current = null;
-    setTeamResult(result);
-    setTwistState(continueMusic ? 'music' : 'done');
-  }, []);
+    if (twistVideoStartedRef.current) {
+      const video = twistRef.current;
+      alignTwistMusic(twistAudioRef.current, (video?.currentTime || 0) + TWIST_AUDIO_LEAD, true);
+      playMedia(video);
+    }
+    playMedia(twistAudioRef.current);
+  }
+
+  function seekPair(delta) {
+    const video = twistRef.current;
+    const audio = twistAudioRef.current;
+    if (!video || !audio) return;
+    const current = twistVideoStartedRef.current ? video.currentTime + TWIST_AUDIO_LEAD : audio.currentTime;
+    const end = Number.isFinite(video.duration) ? video.duration + TWIST_AUDIO_LEAD : Infinity;
+    const target = Math.max(0, Math.min(end, current + delta));
+    pausePair();
+    twistPlayBlockedRef.current = false;
+    if (target < TWIST_AUDIO_LEAD) {
+      markVideoStarted(false);
+      setMediaTime(video, 0);
+    } else {
+      markVideoStarted(true);
+      setMediaTime(video, target - TWIST_AUDIO_LEAD);
+    }
+    alignTwistMusic(audio, target, true);
+    setTwistStalled(false);
+  }
 
   useEffect(() => {
     if (twistState !== 'video' && twistState !== 'music') return;
@@ -1768,122 +1843,141 @@ function App() {
       if (event.ctrlKey || event.altKey || event.metaKey) return;
       if (event.target instanceof HTMLElement &&
           (event.target.isContentEditable || event.target.closest('input, textarea, select'))) return;
-      const video = twistRef.current;
-      if (!video) return;
-      if (event.code === 'KeyM' || event.key?.toLowerCase() === 'm') {
+      const audio = twistAudioRef.current;
+      if (!audio) return;
+      const key = event.code === 'Space' ? ' ' : event.key;
+      if (key?.toLowerCase() === 'm' || key === 'ArrowUp' || key === 'ArrowDown') {
         event.preventDefault();
-        if (!event.repeat) video.muted = !video.muted;
+        event.stopPropagation();
+        if (key?.toLowerCase() === 'm') {
+          if (!event.repeat) audio.muted = !audio.muted;
+        } else {
+          const step = key === 'ArrowUp' ? 0.1 : -0.1;
+          audio.volume = Math.max(0, Math.min(1, Math.round((audio.volume + step) * 10) / 10));
+          if (key === 'ArrowUp') audio.muted = false;
+        }
         return;
       }
+      // Once the video is over, the music keeps playing without hijacking the board's other keys.
       if (twistState !== 'video') return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
+      if (!['Escape', ' ', 'ArrowRight', 'ArrowLeft'].includes(key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (key === 'Escape') {
         if (!event.repeat) finishTwist(false);
-        return;
+      } else if (key === ' ') {
+        if (event.repeat) return;
+        if (twistUserPausedRef.current) retryTwist();
+        else {
+          twistUserPausedRef.current = true;
+          pausePair();
+          setTwistStalled(false);
+        }
+      } else {
+        seekPair(key === 'ArrowRight' ? 5 : -5);
       }
-      handleVideoPlaybackKey(event, video, paused => {
-        twistUserPausedRef.current = paused;
-        setTwistStalled(false);
-      });
     }
     window.addEventListener('keydown', handleTwistKey, true);
     return () => window.removeEventListener('keydown', handleTwistKey, true);
   }, [twistState, finishTwist]);
 
-  const checkTwistEnd = React.useCallback(() => {
-    const video = twistRef.current;
-    if (!pendingResult.current || !video || video.seeking) return;
-    if (video.currentTime >= 60 || video.ended || (Number.isFinite(video.duration) && video.duration > 0 &&
-        video.currentTime > 0 && video.duration - video.currentTime <= 0.12)) {
-      finishTwist(true);
-    }
-  }, [finishTwist]);
-
-  // Detect both end of playback and prolonged buffering, without counting buffering as played time.
+  // Music is the clock for the opening two seconds. Video is the clock afterward.
+  // If either file buffers, the other is paused too, then both resume in sync.
   useEffect(() => {
     if (twistState !== 'video') return;
     let lastTime = -1;
     let lastProgress = performance.now();
-    let attemptedResume = false;
     const timer = window.setInterval(() => {
-      checkTwistEnd();
+      if (!pendingResult.current) return;
       const video = twistRef.current;
-      if (!pendingResult.current || !video) return;
+      const audio = twistAudioRef.current;
+      if (!video || !audio) return;
+      if (video.error || audio.error) {
+        failTwist();
+        return;
+      }
+      if (twistVideoStartedRef.current && video.ended) {
+        finishTwist(true);
+        return;
+      }
       if (twistUserPausedRef.current) {
-        lastTime = video.currentTime;
         lastProgress = performance.now();
-        attemptedResume = false;
-        setTwistStalled(false);
         return;
       }
-      if (Math.abs(video.currentTime - lastTime) > 0.02) {
-        lastTime = video.currentTime;
-        lastProgress = performance.now();
-        attemptedResume = false;
-        setTwistStalled(false);
-        return;
-      }
-      const delay = performance.now() - lastProgress;
-      if (delay >= 4000 && video.paused && !video.ended && !attemptedResume) {
-        attemptedResume = true;
-        video.play().catch(() => {});
-      }
-      if (delay >= 8000) setTwistStalled(true);
-    }, 250);
-    return () => window.clearInterval(timer);
-  }, [twistState, checkTwistEnd]);
+      if (twistPlayBlockedRef.current) return;
 
-  // Keep playing from the current timestamp without seeking or restarting at the transition.
-  // Only restart if the clip has actually reached its end.
+      if (!twistVideoStartedRef.current) {
+        if (audio.currentTime < TWIST_AUDIO_LEAD) {
+          playMedia(audio);
+        } else if (video.readyState < 2 || video.seeking || audio.readyState < 2 || audio.seeking) {
+          // Hold at the lead-in boundary until both media are ready.
+          audio.pause();
+          alignTwistMusic(audio, TWIST_AUDIO_LEAD, true);
+        } else {
+          setMediaTime(video, 0);
+          alignTwistMusic(audio, TWIST_AUDIO_LEAD, true);
+          markVideoStarted(true);
+          playMedia(video);
+          playMedia(audio);
+        }
+      } else if (video.readyState < 2 || audio.readyState < 2 || video.seeking || audio.seeking) {
+        pausePair();
+      } else {
+        alignTwistMusic(audio, video.currentTime + TWIST_AUDIO_LEAD);
+        playMedia(video);
+        playMedia(audio);
+      }
+
+      const progress = twistVideoStartedRef.current ? video.currentTime + TWIST_AUDIO_LEAD : audio.currentTime;
+      if (Math.abs(progress - lastTime) > 0.02) {
+        lastTime = progress;
+        lastProgress = performance.now();
+        setTwistStalled(false);
+      } else if (performance.now() - lastProgress >= 8000) {
+        setTwistStalled(true);
+      }
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, [twistState, finishTwist]);
+
   useEffect(() => {
-    if (twistState !== 'music' && twistState !== 'done') return;
-    const video = twistRef.current;
-    if (!video) return;
-    video.onerror = null;
-    video.onloadedmetadata = null;
-    if (twistState === 'done') {
-      video.loop = false;
-      video.pause();
-      return;
-    }
-    try {
-      video.loop = true;
-      if (video.ended) video.currentTime = 0;
-      if (video.paused) Promise.resolve(video.play()).catch(() => setTwistState('done'));
-    } catch {
-      setTwistState('done');
-    }
+    if (twistState !== 'done') return;
+    pausePair();
   }, [twistState]);
 
   const stopTwistMusic = React.useCallback(() => {
+    twistAudioRef.current?.pause();
     setTwistState('done');
   }, []);
 
+  const showingTwist = twistState === 'video';
   return (
     <>
       {teamResult !== null
         ? <IndividualSection initialScores={splitTeamScores(teamResult.scores, teamResult.swapped)}
             teamResult={teamResult} onFirstQuestion={stopTwistMusic} skipIntro={skipIntro} />
         : twistState === 'idle' ? <TeamSection onContinue={startTwist} onSkipVideo={skipTwist} /> : null}
-      <video ref={twistRef} preload="none" playsInline
-        aria-label="المقطع الانتقالي"
-        aria-hidden={twistState !== 'video'}
-        onEnded={() => finishTwist(true)}
-        onTimeUpdate={checkTwistEnd} onPause={checkTwistEnd}
-        style={twistState === 'video'
-          ? { position: 'fixed', inset: 0, zIndex: 1000, width: '100%', height: '100%', objectFit: 'contain', background: '#000' }
+      {showingTwist && <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 999, background: '#000' }} />}
+      <video ref={twistRef} src={twistVideoUrl} preload="auto" playsInline
+        aria-label="المقطع الانتقالي" aria-hidden={!showingTwist || !twistVideoStarted}
+        onEnded={() => { if (twistVideoStartedRef.current) finishTwist(true); }}
+        onError={failTwist}
+        style={showingTwist
+          ? { position: 'fixed', inset: 0, zIndex: 1000, width: '100%', height: '100%', objectFit: 'contain', background: '#000',
+              visibility: twistVideoStarted ? 'visible' : 'hidden', outline: 'none' }
           : { position: 'fixed', left: '-10px', top: 0, width: '1px', height: '1px', opacity: 0, pointerEvents: 'none' }} />
-      {twistState === 'video' && !isFullscreen && (
+      <audio ref={twistAudioRef} src={twistAudioUrl} preload="auto" hidden onError={failTwist} />
+      {showingTwist && !isFullscreen && (
         <button type="button" className="question-back" aria-label="إغلاق المقطع الانتقالي" title="إغلاق المقطع الانتقالي"
           style={{ position: 'fixed', zIndex: 1002, color: '#fff', borderColor: '#fff', background: 'rgba(0,0,0,.7)' }}
           onClick={() => finishTwist(false)}>×</button>
       )}
-      {twistState === 'video' && twistStalled && (
+      {showingTwist && twistStalled && (
         <div dir="rtl" role="status" style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
           zIndex: 1001, background: 'rgba(0,0,0,.85)', color: '#fff', padding: 16, borderRadius: 8,
           display: 'flex', alignItems: 'center', gap: 12, fontFamily: 'Lalezar, sans-serif', fontSize: 20 }}>
-          <span>جارٍ انتظار الفيديو</span>
-          <button className="team-continue" type="button" onClick={() => twistRetryRef.current?.()}>إعادة المحاولة</button>
+          <span>جارٍ انتظار الفيديو والموسيقى</span>
+          <button className="team-continue" type="button" onClick={retryTwist}>إعادة المحاولة</button>
           <button className="team-continue" type="button" onClick={() => finishTwist(false)}>متابعة إلى القسم الثاني</button>
         </div>
       )}
@@ -1891,7 +1985,7 @@ function App() {
         <div dir="rtl" role="alert" style={{ position: 'fixed', inset: 0, zIndex: 1001, background: '#000',
           color: '#fff', display: 'grid', placeContent: 'center', gap: '20px', textAlign: 'center',
           fontFamily: 'Lalezar, sans-serif', fontSize: '24px' }}>
-          <span>تعذر تشغيل Twist-copy.mp4</span>
+          <span>تعذر تشغيل الفيديو والموسيقى. تأكد من اكتمال تنزيل الملفين المحليين.</span>
           <button className="team-continue" type="button" onClick={() => finishTwist(false)}>متابعة إلى القسم الثاني</button>
         </div>
       )}
