@@ -933,10 +933,16 @@ const playerVideoFiles = {
   'يحيى': 'Y.mp4',
 };
 
+function playerScreenIsFullscreen() {
+  return Boolean(document.fullscreenElement || window.matchMedia('(display-mode: fullscreen)').matches ||
+    (Math.abs(window.innerWidth - window.screen.width) <= 3 && Math.abs(window.innerHeight - window.screen.height) <= 3));
+}
+
 function PlayerVideo({ name, onClose }) {
   const dialogRef = useRef(null);
   const videoRef = useRef(null);
   const [failed, setFailed] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(playerScreenIsFullscreen);
   const asset = playerVideoAssets[playerVideoFiles[name]];
   const videoUrl = '/media-cache/' + asset.cacheFile;
   useLayoutEffect(() => {
@@ -944,6 +950,22 @@ function PlayerVideo({ name, onClose }) {
     if (dialog && !dialog.open) dialog.showModal();
     return () => { if (dialog?.open) dialog.close(); };
   }, []);
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(display-mode: fullscreen)');
+    const update = () => setIsFullscreen(playerScreenIsFullscreen());
+    window.addEventListener('resize', update);
+    document.addEventListener('fullscreenchange', update);
+    mediaQuery.addEventListener('change', update);
+    update();
+    return () => {
+      window.removeEventListener('resize', update);
+      document.removeEventListener('fullscreenchange', update);
+      mediaQuery.removeEventListener('change', update);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    if (isFullscreen) videoRef.current?.focus();
+  }, [isFullscreen]);
   function handlePlaybackKey(event) {
     const video = videoRef.current;
     if (!video || event.ctrlKey || event.altKey || event.metaKey) return;
@@ -967,13 +989,13 @@ function PlayerVideo({ name, onClose }) {
   return (
     <dialog ref={dialogRef} onKeyDownCapture={handlePlaybackKey} aria-label={'مقطع ' + name} onCancel={event => { event.preventDefault(); onClose(); }}
       style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', maxWidth: 'none', maxHeight: 'none', margin: 0, padding: 0, border: 0, overflow: 'hidden', background: '#000', color: '#fff' }}>
-      {!failed ? <video ref={videoRef} src={videoUrl} autoPlay playsInline onEnded={onClose} onError={() => setFailed(true)}
-        style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', background: '#000' }} />
+      {!failed ? <video ref={videoRef} tabIndex={-1} src={videoUrl} autoPlay playsInline onEnded={onClose} onError={() => setFailed(true)}
+        style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', background: '#000', outline: 'none' }} />
         : <div role="alert" dir="rtl" style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center', fontFamily: 'Lalezar, sans-serif', fontSize: 26 }}>
             تعذر تشغيل مقطع {name} ({playerVideoFiles[name]}). أعد تشغيل المشروع بعد اكتمال تنزيل المقطع المحلي.
           </div>}
-      <button type="button" className="question-back" autoFocus aria-label="إغلاق المقطع" title="إغلاق المقطع"
-        style={{ zIndex: 2, color: '#fff', borderColor: '#fff', background: 'rgba(0,0,0,.7)' }} onClick={onClose}>×</button>
+      {!isFullscreen && <button type="button" className="question-back" autoFocus aria-label="إغلاق المقطع" title="إغلاق المقطع"
+        style={{ zIndex: 2, color: '#fff', borderColor: '#fff', background: 'rgba(0,0,0,.7)' }} onClick={onClose}>×</button>}
     </dialog>
   );
 }
