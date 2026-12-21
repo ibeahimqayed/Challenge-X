@@ -1199,7 +1199,7 @@ const teamQuestionBank = {
       differentImages: ['C', 'D', 'F', 'M', 'X', 'Y'].map(letter => ({ id: letter, letter })),
       differentFixedOrder: true,
       differentAnswer: 'Y',
-      answer: 'الحرف الوحيد من بينهم الذي يحمله شخصين',
+      answer: 'الحرف الوحيد من بينهم الذي يحمله شخصان',
     },
     3: {
       question: 'المختلف',
