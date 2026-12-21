@@ -967,7 +967,7 @@ function PlayerVideo({ name, onClose }) {
   return (
     <dialog ref={dialogRef} onKeyDownCapture={handlePlaybackKey} aria-label={'مقطع ' + name} onCancel={event => { event.preventDefault(); onClose(); }}
       style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', maxWidth: 'none', maxHeight: 'none', margin: 0, padding: 0, border: 0, overflow: 'hidden', background: '#000', color: '#fff' }}>
-      {!failed ? <video ref={videoRef} src={videoUrl} autoPlay controls playsInline onEnded={onClose} onError={() => setFailed(true)}
+      {!failed ? <video ref={videoRef} src={videoUrl} autoPlay playsInline onEnded={onClose} onError={() => setFailed(true)}
         style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', background: '#000' }} />
         : <div role="alert" dir="rtl" style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center', fontFamily: 'Lalezar, sans-serif', fontSize: 26 }}>
             تعذر تشغيل مقطع {name} ({playerVideoFiles[name]}). أعد تشغيل المشروع بعد اكتمال تنزيل المقطع المحلي.
