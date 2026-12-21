@@ -1120,10 +1120,10 @@ function IndividualSection({ initialScores, teamResult, onFirstQuestion, skipInt
           </button>
         </div>
       )}
-      <button className="curtain-toggle" type="button" hidden={!!activeQuestion} disabled={closed && !transferDone} aria-pressed={closed}
+      {!closed && !activeQuestion && <button className="curtain-toggle" type="button" aria-pressed={false}
         onClick={toggleCurtains}>
-        {closed ? 'رفع الستائر' : 'إنزال الستائر'}
-      </button>
+        إنزال الستائر
+      </button>}
       <main ref={boardRef} className="opening" aria-hidden={activeQuestion ? true : undefined}
         style={{ visibility: activeQuestion ? 'hidden' : undefined, '--last-curtain-delay': `${Math.max(0, ...delays)}ms`, '--last-question-delay': `${Math.max(0, ...nameDelays)}ms` }}>
         {cards.map((card, index) => <Poster key={card.image} {...card} closed={closed}
