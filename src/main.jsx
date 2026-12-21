@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import twistAsset from './twist-asset.json';
+import playerVideoAssets from './player-video-assets.json';
 const hamyVoiceUrl = '/images/' + encodeURIComponent('هاميتس.mp3');
 const moriVoiceUrl = '/images/' + encodeURIComponent('موري.MP3');
 
@@ -935,7 +936,8 @@ const playerVideoFiles = {
 function PlayerVideo({ name, onClose }) {
   const dialogRef = useRef(null);
   const [failed, setFailed] = useState(false);
-  const videoUrl = 'https://github.com/ibeahimqayed/Challenge-X/releases/download/Video/' + playerVideoFiles[name];
+  const asset = playerVideoAssets[playerVideoFiles[name]];
+  const videoUrl = '/media-cache/' + asset.cacheFile;
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
@@ -947,7 +949,7 @@ function PlayerVideo({ name, onClose }) {
       {!failed ? <video src={videoUrl} autoPlay controls playsInline onEnded={onClose} onError={() => setFailed(true)}
         style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', background: '#000' }} />
         : <div role="alert" dir="rtl" style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center', fontFamily: 'Lalezar, sans-serif', fontSize: 26 }}>
-            تعذر تشغيل مقطع {name} ({playerVideoFiles[name]})
+            تعذر تشغيل مقطع {name} ({playerVideoFiles[name]}). أعد تشغيل المشروع بعد اكتمال تنزيل المقطع المحلي.
           </div>}
       <button type="button" className="question-back" autoFocus aria-label="إغلاق المقطع" title="إغلاق المقطع"
         style={{ zIndex: 2, color: '#fff', borderColor: '#fff', background: 'rgba(0,0,0,.7)' }} onClick={onClose}>×</button>
