@@ -1124,7 +1124,7 @@ const teamQuestionBank = {
     ['Han', 'هان'],
     ['Grisha', 'غريشا'],
     ['Tengen', 'تينغن'],
-    ['chuuya', 'تشويا'],
+    ['Dazai', 'دازاي'],
   ].map(([file, name, answerFile = file + '2.png'], index) => [index, {
     question: 'الظل',
     questionImage: '/images/' + encodeURIComponent('الظل') + '/' + file + '.png',
