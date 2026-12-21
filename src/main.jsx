@@ -1911,7 +1911,7 @@ function App() {
         <div dir="rtl" role="alert" style={{ position: 'fixed', inset: 0, zIndex: 1001, background: '#000',
           color: '#fff', display: 'grid', placeContent: 'center', gap: '20px', textAlign: 'center',
           fontFamily: 'Lalezar, sans-serif', fontSize: '24px' }}>
-          <span>تعذر تشغيل Twist4.mp4. تأكد من اكتمال تنزيل الفيديو المحلي.</span>
+          <span>تعذر تشغيل {twistAsset.video.name}. تأكد من اكتمال تنزيل الفيديو المحلي.</span>
           <button className="team-continue" type="button" onClick={() => finishTwist(false)}>متابعة إلى القسم الثاني</button>
         </div>
       )}
