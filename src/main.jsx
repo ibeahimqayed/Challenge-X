@@ -1688,6 +1688,7 @@ function TeamSection({ onContinue, onSkipVideo }) {
 const twistVideoUrl = '/media-cache/' + twistAsset.video.cacheFile;
 const twistAudioUrl = '/media-cache/' + twistAsset.audio.cacheFile;
 const TWIST_AUDIO_LEAD = 2;
+const TWIST_TRANSITION_AT = 60;
 const TWIST_SYNC_TOLERANCE = 0.25;
 
 function musicPosition(elapsed, duration) {
@@ -1721,6 +1722,7 @@ function App() {
   const isFullscreen = useVideoFullscreen();
   const twistUserPausedRef = useRef(false);
   const twistVideoStartedRef = useRef(false);
+  const twistTailRef = useRef(null);
   const twistPlayBlockedRef = useRef(false);
   const playRequests = useRef(new Set());
   const twistRef = useRef(null);
@@ -1785,6 +1787,7 @@ function App() {
     pendingResult.current = result;
     twistUserPausedRef.current = false;
     twistPlayBlockedRef.current = false;
+    twistTailRef.current = null;
     markVideoStarted(false);
     setTwistStalled(false);
     const video = twistRef.current;
@@ -1809,7 +1812,7 @@ function App() {
     twistPlayBlockedRef.current = false;
     twistUserPausedRef.current = false;
     setTwistStalled(false);
-    if (twistVideoStartedRef.current) {
+    if (twistVideoStartedRef.current && !twistTailRef.current) {
       const video = twistRef.current;
       alignTwistMusic(twistAudioRef.current, (video?.currentTime || 0) + TWIST_AUDIO_LEAD, true);
       playMedia(video);
@@ -1821,20 +1824,25 @@ function App() {
     const video = twistRef.current;
     const audio = twistAudioRef.current;
     if (!video || !audio) return;
-    const current = twistVideoStartedRef.current ? video.currentTime + TWIST_AUDIO_LEAD : audio.currentTime;
-    const end = Number.isFinite(video.duration) ? video.duration + TWIST_AUDIO_LEAD : Infinity;
-    const target = Math.max(0, Math.min(end, current + delta));
+    const current = twistVideoStartedRef.current ? (twistTailRef.current?.elapsed ?? video.currentTime) + TWIST_AUDIO_LEAD : audio.currentTime;
+    const target = Math.max(0, Math.min(TWIST_TRANSITION_AT + TWIST_AUDIO_LEAD, current + delta));
     pausePair();
     twistPlayBlockedRef.current = false;
+    twistTailRef.current = null;
     if (target < TWIST_AUDIO_LEAD) {
       markVideoStarted(false);
       setMediaTime(video, 0);
     } else {
       markVideoStarted(true);
-      setMediaTime(video, target - TWIST_AUDIO_LEAD);
+      const position = target - TWIST_AUDIO_LEAD;
+      setMediaTime(video, position);
+      if (Number.isFinite(video.duration) && position >= video.duration && position < TWIST_TRANSITION_AT) {
+        twistTailRef.current = { elapsed: position, audioTime: musicPosition(target, audio.duration) };
+      }
     }
     alignTwistMusic(audio, target, true);
     setTwistStalled(false);
+    if (target >= TWIST_TRANSITION_AT + TWIST_AUDIO_LEAD) finishTwist(true);
   }
 
   useEffect(() => {
@@ -1896,8 +1904,26 @@ function App() {
         failTwist();
         return;
       }
-      if (twistVideoStartedRef.current && video.ended) {
+      if (twistVideoStartedRef.current && !video.seeking && video.currentTime >= TWIST_TRANSITION_AT) {
         finishTwist(true);
+        return;
+      }
+      // If a source video is shorter than the allotted 60 seconds, keep its last frame
+      // and advance the remaining time with the music instead of transitioning early.
+      if (twistVideoStartedRef.current && ((video.ended && !video.seeking) || twistTailRef.current)) {
+        const tail = twistTailRef.current || (twistTailRef.current = { elapsed: video.currentTime, audioTime: audio.currentTime });
+        const current = audio.currentTime;
+        let delta = current - tail.audioTime;
+        if (delta < -0.1 && Number.isFinite(audio.duration)) delta += audio.duration;
+        tail.audioTime = current;
+        if (!twistUserPausedRef.current && !audio.seeking && !twistPlayBlockedRef.current) {
+          tail.elapsed += Math.max(0, delta);
+          if (tail.elapsed >= TWIST_TRANSITION_AT) {
+            finishTwist(true);
+            return;
+          }
+          playMedia(audio);
+        }
         return;
       }
       if (twistUserPausedRef.current) {
@@ -1960,7 +1986,7 @@ function App() {
       {showingTwist && <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 999, background: '#000' }} />}
       <video ref={twistRef} src={twistVideoUrl} preload="auto" playsInline
         aria-label="المقطع الانتقالي" aria-hidden={!showingTwist || !twistVideoStarted}
-        onEnded={() => { if (twistVideoStartedRef.current) finishTwist(true); }}
+        onEnded={() => { if (twistVideoStartedRef.current && (twistRef.current?.currentTime || 0) >= TWIST_TRANSITION_AT) finishTwist(true); }}
         onError={failTwist}
         style={showingTwist
           ? { position: 'fixed', inset: 0, zIndex: 1000, width: '100%', height: '100%', objectFit: 'contain', background: '#000',
