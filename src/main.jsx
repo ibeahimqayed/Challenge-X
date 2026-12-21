@@ -935,6 +935,7 @@ const playerVideoFiles = {
 
 function PlayerVideo({ name, onClose }) {
   const dialogRef = useRef(null);
+  const videoRef = useRef(null);
   const [failed, setFailed] = useState(false);
   const asset = playerVideoAssets[playerVideoFiles[name]];
   const videoUrl = '/media-cache/' + asset.cacheFile;
@@ -943,10 +944,30 @@ function PlayerVideo({ name, onClose }) {
     if (dialog && !dialog.open) dialog.showModal();
     return () => { if (dialog?.open) dialog.close(); };
   }, []);
+  function handlePlaybackKey(event) {
+    const video = videoRef.current;
+    if (!video || event.ctrlKey || event.altKey || event.metaKey) return;
+    const key = event.code === 'Space' ? ' ' : event.key;
+    if (![' ', 'ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft'].includes(key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (key === ' ') {
+      if (event.repeat) return;
+      if (video.paused) video.play().catch(() => {});
+      else video.pause();
+    } else if (key === 'ArrowUp' || key === 'ArrowDown') {
+      const step = key === 'ArrowUp' ? 0.1 : -0.1;
+      video.volume = Math.max(0, Math.min(1, Math.round((video.volume + step) * 10) / 10));
+      if (key === 'ArrowUp') video.muted = false;
+    } else if (Number.isFinite(video.duration)) {
+      const step = key === 'ArrowRight' ? 5 : -5;
+      video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + step));
+    }
+  }
   return (
-    <dialog ref={dialogRef} aria-label={'مقطع ' + name} onCancel={event => { event.preventDefault(); onClose(); }}
+    <dialog ref={dialogRef} onKeyDownCapture={handlePlaybackKey} aria-label={'مقطع ' + name} onCancel={event => { event.preventDefault(); onClose(); }}
       style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', maxWidth: 'none', maxHeight: 'none', margin: 0, padding: 0, border: 0, overflow: 'hidden', background: '#000', color: '#fff' }}>
-      {!failed ? <video src={videoUrl} autoPlay controls playsInline onEnded={onClose} onError={() => setFailed(true)}
+      {!failed ? <video ref={videoRef} src={videoUrl} autoPlay controls playsInline onEnded={onClose} onError={() => setFailed(true)}
         style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain', background: '#000' }} />
         : <div role="alert" dir="rtl" style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center', fontFamily: 'Lalezar, sans-serif', fontSize: 26 }}>
             تعذر تشغيل مقطع {name} ({playerVideoFiles[name]}). أعد تشغيل المشروع بعد اكتمال تنزيل المقطع المحلي.
