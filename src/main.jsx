@@ -355,7 +355,7 @@ const guessCharacterLayouts = {
   500: { rows: [7, 6, 7], size: 230 },
 };
 
-function GuessCharacterGrid({ points, images = [], revealImages = false, revealedCells = [], onReveal }) {
+function GuessCharacterGrid({ showNumbers = false, points, images = [], revealImages = false, revealedCells = [], onReveal }) {
   const layout = guessCharacterLayouts[points] || guessCharacterLayouts[100];
   const columns = Math.max(...layout.rows);
   const rowCount = layout.rows.length;
@@ -384,6 +384,11 @@ function GuessCharacterGrid({ points, images = [], revealImages = false, reveale
                   background: visible ? '#DDE0E4' : 'linear-gradient(145deg, #252521 0%, #181916 58%, #111210 100%)',
                   color: '#fff', font: '400 clamp(18px, 3vh, 34px)/1 Arial, sans-serif',
                 }}>
+                  {visible && showNumbers && <span aria-hidden="true" style={{
+                    position: 'absolute', top: 6, left: 6, zIndex: 1, pointerEvents: 'none',
+                    background: 'rgba(0,0,0,.8)', color: '#fff', borderRadius: 5,
+                    padding: '3px 7px', font: '700 clamp(16px, 2.3vh, 26px)/1.1 Arial, sans-serif',
+                  }}>{index + 1}</span>}
                   {visible ? <img src={images[index]} alt={'الصورة ' + (index + 1)}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : <>
                     <span aria-hidden="true" style={{
@@ -746,6 +751,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           </div>
         ) : isGuessCharacter ? (
           <GuessCharacterGrid points={question.points} images={entry?.images || []}
+            showNumbers={!showAnswer && memoryPhase === 'memorize'}
             revealImages={showAnswer ? memoryAnswerRevealAll : revealGuessImages}
             revealedCells={showAnswer ? memoryAnswerRevealedCells : []}
             onReveal={showAnswer && !memoryAnswerRevealAll ? index => setMemoryAnswerRevealedCells(previous => previous.includes(index) ? previous : [...previous, index]) : undefined} />
