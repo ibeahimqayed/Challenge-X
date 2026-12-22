@@ -751,7 +751,7 @@ function QuestionScreen({ question, onClose, onResolve, teamNames }) {
           </div>
         ) : isGuessCharacter ? (
           <GuessCharacterGrid points={question.points} images={entry?.images || []}
-            showNumbers={!showAnswer && memoryPhase === 'memorize'}
+            showNumbers={showAnswer || memoryPhase === 'memorize'}
             revealImages={showAnswer ? memoryAnswerRevealAll : revealGuessImages}
             revealedCells={showAnswer ? memoryAnswerRevealedCells : []}
             onReveal={showAnswer && !memoryAnswerRevealAll ? index => setMemoryAnswerRevealedCells(previous => previous.includes(index) ? previous : [...previous, index]) : undefined} />
